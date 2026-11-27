@@ -98,6 +98,24 @@ package SteamInput
          }
       }
       
+      public function openBindingPanel() : void
+      {
+         var _loc1_:SteamController = glyphController;
+         if(_loc1_ == null || !mSteamworks.isReady)
+         {
+            Logger.warn("Connect a controller and enable Steam Input to edit controller bindings.");
+            return;
+         }
+         try
+         {
+            mSteamworks.showBindingPanel(_loc1_.controllerHandle);
+         }
+         catch(error:Error)
+         {
+            Logger.warn("Could not open controller bindings: " + error.message);
+         }
+      }
+      
       public function destroy() : void
       {
          mControllerRumble.stopAll();
@@ -726,6 +744,11 @@ package SteamInput
       public function isBigPictureMode() : Boolean
       {
          return mSteamworks.isSteamInBigPictureMode();
+      }
+      
+      public function get isSteamDeckOrBigPicture() : Boolean
+      {
+         return mSteamworks.isReady && (mSteamworks.isSteamRunningOnSteamDeck() || Boolean(mSteamworks.isSteamInBigPictureMode()));
       }
       
       public function showFloatingGamepadTextInputForField(field:DisplayObject) : void

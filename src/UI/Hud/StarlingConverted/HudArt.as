@@ -12,7 +12,6 @@ package UI.Hud.StarlingConverted
    import flash.display.MovieClip;
    import flash.display.Shape;
    import flash.events.Event;
-   import flash.system.Capabilities;
    import flash.text.TextField;
    import flash.utils.getTimer;
    import starling.core.Starling;
@@ -197,7 +196,6 @@ package UI.Hud.StarlingConverted
          sLeases = new Vector.<Object>(0);
          sBegun = true;
          sFacade = facade;
-         sPixelScale = Math.min(Capabilities.screenResolutionX / 1920,Capabilities.screenResolutionY / 1080);
          var _loc2_:Object = new LocalSettingsFile().read();
          sLayout = _loc2_ != null && _loc2_.hasOwnProperty("hudStyle") && String(_loc2_["hudStyle"]) == "1" ? "ui_hud" : "ui_hud_old";
          sAssets = new AssetLoadingComponent(facade);
@@ -466,6 +464,7 @@ package UI.Hud.StarlingConverted
          }
          sContextWait.removeEventListener("enterFrame",waitForContext);
          sContextWait = null;
+         sPixelScale = _loc1_.contentScaleFactor;
          try
          {
             startBake(sPixelScale);

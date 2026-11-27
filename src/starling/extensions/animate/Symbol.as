@@ -25,6 +25,8 @@ package starling.extensions.animate
       
       private static const QUALITY:Number = 1;
       
+      private static const NO_LOOP_LABEL:String = "noloop";
+      
       private static const sMatrix:Matrix = new Matrix();
       
       private static const sUnsupportedBlends:Object = {};
@@ -653,6 +655,10 @@ package starling.extensions.animate
             _loc12_.setType(_loc4_.symbolType);
             _loc12_.setLoop(_loc4_.loop);
             if(_forcePlayOnce)
+            {
+               _loc12_.clampPlayOnce();
+            }
+            else if(_loc12_._type == "movieclip" && _loc12_.getFrame("noloop") >= 0)
             {
                _loc12_.clampPlayOnce();
             }

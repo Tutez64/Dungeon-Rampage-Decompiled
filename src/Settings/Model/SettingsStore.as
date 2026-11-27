@@ -27,6 +27,7 @@ package Settings.Model
          {
             return;
          }
+         GameLogFile.enabled = coerceBoolean(_loc2_["saveLogs"]);
          for(var _loc4_:String in SettingsCatalog.STARTUP_FLAGS)
          {
             _loc3_ = SettingsCatalog.STARTUP_FLAGS[_loc4_];

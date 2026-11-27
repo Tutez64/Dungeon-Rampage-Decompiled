@@ -7,6 +7,7 @@ package Effects
    import Brain.Logger.Logger;
    import Brain.Render.Layer;
    import Brain.Render.MovieClipRenderController;
+   import Brain.Starling.StarlingLayerManager;
    import Brain.WorkLoop.LayerWorkComponent;
    import Facade.DBFacade;
    import Floor.FloorView;
@@ -590,12 +591,7 @@ package Effects
          {
             return this.layer;
          }
-         var _loc1_:DisplayObject = mAnchor;
-         while(_loc1_ != null && !(_loc1_ is Layer))
-         {
-            _loc1_ = _loc1_.parent;
-         }
-         return _loc1_ is Layer ? Layer(_loc1_).sortIndex : 0;
+         return StarlingLayerManager.resolveLayerIndex(mAnchor);
       }
       
       private function fallbackToSwf(reason:String = null) : void

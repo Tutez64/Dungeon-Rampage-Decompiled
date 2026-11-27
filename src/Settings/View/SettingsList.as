@@ -8,6 +8,7 @@ package Settings.View
    import Facade.DBFacade;
    import Settings.Model.SettingDefinition;
    import Settings.Model.SettingsModel;
+   import Settings.View.Rows.ActionSettingRow;
    import Settings.View.Rows.BooleanSettingRow;
    import Settings.View.Rows.ChoiceSettingRow;
    import Settings.View.Rows.KeyBindingSettingRow;
@@ -274,6 +275,10 @@ package Settings.View
       
       private function createRow(definition:SettingDefinition, index:int) : SettingRow
       {
+         if(definition.isAction)
+         {
+            return new ActionSettingRow(mDBFacade,mSwfAsset,definition,mModel,index);
+         }
          if(definition.isKeyBinding)
          {
             return new KeyBindingSettingRow(mDBFacade,mSwfAsset,definition,mModel,index);

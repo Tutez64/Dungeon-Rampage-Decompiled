@@ -57,6 +57,7 @@ package Facade
    import UI.UIHideToggle;
    import UI.UILevelUpPostController;
    import UI.UIReconnectingIndicator;
+   import Util.LaunchWindowOptions;
    import avmplus.getQualifiedClassName;
    import com.amanitadesign.steam.FRESteamWorks;
    import flash.display.DisplayObject;
@@ -73,6 +74,7 @@ package Facade
    import flash.system.Capabilities;
    import flash.system.Security;
    import flash.text.TextField;
+   import flash.utils.setTimeout;
    
    public class DBFacade extends Facade
    {
@@ -88,6 +90,10 @@ package Facade
       protected var mInitialLoadingClip:MovieClip;
       
       private var mLoadingBar:UIProgressBar;
+      
+      private var mInitialConfigRequested:Boolean;
+      
+      private var mInitialConfig:DBConfigManager;
       
       private var mLoadingBarIntStatus:Number = 0;
       
@@ -160,6 +166,8 @@ package Facade
       private var mGameSocketPort:int;
       
       private var mGameSocketTlsOffered:Boolean = false;
+      
+      private var mGameSocketFallbackPort:int = 0;
       
       private var mGameSocketWssPath:String = "";
       
@@ -328,8 +336,6 @@ package Facade
       
       private function loadBackground() : void
       {
-         var countBackgroundImagesLoaded:int = 0;
-         var startWindowed:Boolean = featureFlags.getFlagValue("start-windowed");
          mAssetLoadingComponent.getImageAsset(DBFacade.buildFullDownloadPath("Resources/Art2D/background/left.jpg"),function(param1:ImageAsset):void
          {
             var _loc2_:DisplayObject = param1.image;
@@ -339,14 +345,6 @@ package Facade
             _loc2_.x = -_loc2_.width;
             _loc2_.y = 0;
             addRootDisplayObject(_loc2_,1001);
-            if(!startWindowed)
-            {
-               countBackgroundImagesLoaded = countBackgroundImagesLoaded + 1;
-               if(countBackgroundImagesLoaded > 1)
-               {
-                  mStageRef.displayState = "fullScreenInteractive";
-               }
-            }
          });
          mAssetLoadingComponent.getImageAsset(DBFacade.buildFullDownloadPath("Resources/Art2D/background/right.jpg"),function(param1:ImageAsset):void
          {
@@ -357,14 +355,6 @@ package Facade
             _loc2_.x = viewWidth;
             _loc2_.y = 0;
             addRootDisplayObject(_loc2_,1001);
-            if(!startWindowed)
-            {
-               countBackgroundImagesLoaded = countBackgroundImagesLoaded + 1;
-               if(countBackgroundImagesLoaded > 1)
-               {
-                  mStageRef.displayState = "fullScreenInteractive";
-               }
-            }
          });
       }
       
@@ -542,6 +532,49 @@ package Facade
          EventListeners.add(this.stageRef,"keyUp",releaseAltEnter);
          EventListeners.add(this.stageRef,"deactivate",forgetPlainEnter);
          createLetterbox();
+      }
+      
+      public function prepareInitialLoading() : void
+      {
+         if(mInitialConfigRequested)
+         {
+            return;
+         }
+         mInitialConfigRequested = true;
+         mEventComponent.addListener("ConfigFileLoadedEvent",initialConfigLoaded);
+         new DBConfigManager(this).init();
+      }
+      
+      private function initialConfigLoaded(event:ConfigFileLoadedEvent) : void
+      {
+         mEventComponent.removeListener("ConfigFileLoadedEvent");
+         mInitialConfig = event.dbConfigManager;
+         featureFlags.loadFeatureFlagValuesFromConfigs(mInitialConfig);
+         SettingsStore.applyStartupFlags(featureFlags);
+         LaunchWindowOptions.showWhenReady(stageRef,featureFlags,startInitialLoading);
+      }
+      
+      public function loadInitialConfiguration() : void
+      {
+         var config:DBConfigManager;
+         if(mInitialConfig == null)
+         {
+            new DBConfigManager(this).init();
+            return;
+         }
+         config = mInitialConfig;
+         mInitialConfig = null;
+         setTimeout(function():void
+         {
+            if(!loadingStateLeft)
+            {
+               mEventComponent.dispatchEvent(new ConfigFileLoadedEvent(config));
+            }
+         },0);
+      }
+      
+      private function startInitialLoading() : void
+      {
          mInitialLoadingClip = new LoadingClass();
          mInitialLoadingClip.addFrameScript(mInitialLoadingClip.totalFrames - 1,mInitialLoadingClip.stop);
          mLoadingBar = new UIProgressBar(this,mInitialLoadingClip.loadingBar.loadingBar);
@@ -678,6 +711,7 @@ package Facade
          mGameSocketAddress = result.gameSocketAddress as String;
          mGameSocketPort = result.gameSocketPort as int;
          mGameSocketTlsOffered = result.gameSocketTls == true;
+         mGameSocketFallbackPort = int(result.gameSocketFallbackPort);
          mGameSocketWssPath = result.gameSocketWssPath != null ? String(result.gameSocketWssPath) : "";
          mWebAPIRoot = mWebServicesUrl + "/api/";
          mRPCRoot = mWebServicesUrl + "/rpc/";
@@ -913,7 +947,7 @@ package Facade
             }
             TransportSettings.applyOverrides(dbConfigManager);
             _loc2_ = dbConfigManager.getConfigBoolean("EnforceServerCertificate",true);
-            _loc1_ = new GameEndpoints(mGameSocketAddress,mGameSocketPort,mGameSocketWssPath,_loc2_,mGameSocketTlsOffered);
+            _loc1_ = new GameEndpoints(mGameSocketAddress,mGameSocketPort,mGameSocketWssPath,_loc2_,mGameSocketTlsOffered,mGameSocketFallbackPort);
             _loc3_ = featureFlags.getFlagValue("experimental-websocket-reconnects");
             Logger.info("WorldServer endpoints: " + _loc1_ + " experimentalWebSocketReconnects=" + _loc3_);
             mDistributedObjectManager = new DistributedObjectManager(this);

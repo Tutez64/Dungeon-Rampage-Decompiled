@@ -903,6 +903,7 @@ package DistributedObjects
          LoadingPrewarm.cancelLoading();
          mPrewarm = null;
          mActiveOwnerAvatar = null;
+         mDBFacade.camera.forceStopBackgroundFade();
          if(mBgMusic)
          {
             EventListeners.remove(mBgMusic,"complete",onBgMusicLoaded);

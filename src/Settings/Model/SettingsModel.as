@@ -38,6 +38,11 @@ package Settings.Model
          mDirtyIds = {};
          mForgottenIds = {};
          loadAndApply();
+         GameLogFile.failureCallback = onLogFileFailed;
+         if(mStoredValues["saveLogs"] == true && !GameLogFile.enabled)
+         {
+            onLogFileFailed();
+         }
          mDBFacade.displayTimingSettings.changed = notifyChanged;
       }
       
@@ -110,6 +115,10 @@ package Settings.Model
          if(_loc3_ == null)
          {
             Logger.warn("Tried to set unknown setting: " + id);
+            return;
+         }
+         if(_loc3_.isAction)
+         {
             return;
          }
          if(_loc3_.isPreset)
@@ -287,8 +296,26 @@ package Settings.Model
          }
       }
       
+      private function onLogFileFailed() : void
+      {
+         setValue("saveLogs",false);
+         mStoredValues["saveLogs"] = false;
+         mLoadedValues["saveLogs"] = false;
+         delete mDirtyIds["saveLogs"];
+         delete mForgottenIds["saveLogs"];
+         try
+         {
+            mStore.writeAll(mCatalog,mStoredValues);
+         }
+         catch(error:Error)
+         {
+            Logger.warn("Could not persist disabled game logging: " + error.message);
+         }
+      }
+      
       public function destroy() : void
       {
+         GameLogFile.failureCallback = null;
          apply();
          mDBFacade.displayTimingSettings.changed = null;
          mChangeListeners = null;

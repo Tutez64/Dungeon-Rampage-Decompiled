@@ -36,6 +36,10 @@ package Config
       
       private function handleFailure() : void
       {
+         if(!mDBFacade.stageRef.nativeWindow.visible)
+         {
+            mDBFacade.stageRef.nativeWindow.activate();
+         }
          Logger.fatal("Failed to load config files: " + mConfigsToLoad);
       }
    }

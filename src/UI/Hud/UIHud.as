@@ -2902,7 +2902,7 @@ package UI.Hud
       
       public function suppressNextExitMenuToggle() : void
       {
-         mSuppressNextExitMenuToggle = mDBFacade.inputManager.check(27) || mDBFacade.steamInputManager.pressedAction("menu_cancel");
+         mSuppressNextExitMenuToggle = mDBFacade.inputManager.check(27);
       }
    }
 }

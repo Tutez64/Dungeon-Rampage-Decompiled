@@ -37,6 +37,10 @@ package
          {
             var _loc2_:String = null;
             var _loc5_:Error = null;
+            if(!stage.nativeWindow.visible)
+            {
+               stage.nativeWindow.activate();
+            }
             param1.preventDefault();
             var _loc4_:Boolean = false;
             if(param1.error is Error)
@@ -79,6 +83,7 @@ package
          }
          GameLogOutput.configure(e.arguments);
          processArguments(e.arguments);
+         mDBFacade.prepareInitialLoading();
       }
       
       private function onExit(e:Event) : void

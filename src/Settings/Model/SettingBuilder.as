@@ -13,6 +13,12 @@ package Settings.Model
          mDefinition = new SettingDefinition(id,category,SettingDefinition.labelKeyFor(id),SettingDefinition.descriptionKeyFor(id),null,null);
       }
       
+      public function action(callback:Function) : SettingBuilder
+      {
+         mDefinition.action = callback;
+         return this;
+      }
+      
       public function defaultsTo(value:*) : SettingBuilder
       {
          mDefinition.defaultValue = value;
@@ -89,7 +95,7 @@ package Settings.Model
       
       public function build() : SettingDefinition
       {
-         var _loc1_:int = (mDefinition.choices != null ? 1 : 0) + (!isNaN(mDefinition.minimum) ? 1 : 0) + (mDefinition.keyBindingAction != null ? 1 : 0);
+         var _loc1_:int = (mDefinition.action != null ? 1 : 0) + (mDefinition.choices != null ? 1 : 0) + (!isNaN(mDefinition.minimum) ? 1 : 0) + (mDefinition.keyBindingAction != null ? 1 : 0);
          if(_loc1_ > 1)
          {
             throw new Error("Setting " + mDefinition.id + " was given the fields of more than one kind");

@@ -10,6 +10,10 @@ package Brain.Logger
    public class Logger
    {
       
+      public static var outputCallback:Function;
+      
+      private static var mWritingOutput:Boolean = false;
+      
       private static var mReentrentLock:Boolean = false;
       
       private static var mWantConsole:Boolean = false;
@@ -31,6 +35,26 @@ package Brain.Logger
       public function Logger()
       {
          super();
+      }
+      
+      private static function emit(message:String) : void
+      {
+         if(outputCallback == null || mWritingOutput)
+         {
+            return;
+         }
+         mWritingOutput = true;
+         try
+         {
+            outputCallback(message);
+         }
+         catch(error:Error)
+         {
+         }
+         finally
+         {
+            mWritingOutput = false;
+         }
       }
       
       public static function init(stageRef:Stage, wantConsole:Boolean = false) : void
@@ -132,6 +156,7 @@ package Brain.Logger
       public static function log(logString:String) : void
       {
          logString = "" + logString;
+         emit(logString);
          if(mWantConsole)
          {
             Cc.log(logString);
@@ -145,6 +170,7 @@ package Brain.Logger
             return;
          }
          logString = "[DEBUG] " + getDateString() + logString;
+         emit(logString);
          if(mWantConsole)
          {
             Cc.debug(logString);
@@ -158,6 +184,7 @@ package Brain.Logger
             return;
          }
          logString = "[DEBUG] " + getDateString() + logString;
+         emit(logString);
          if(mWantConsole)
          {
             Cc.debugch(channel,logString);
@@ -171,6 +198,7 @@ package Brain.Logger
             return;
          }
          logString = "[INFO]  " + getDateString() + logString;
+         emit(logString);
          if(mWantConsole)
          {
             Cc.info(logString);
@@ -184,6 +212,7 @@ package Brain.Logger
             return;
          }
          logString = "[INFO] " + getDateString() + logString;
+         emit(logString);
          if(mWantConsole)
          {
             Cc.infoch(channel,logString);
@@ -197,6 +226,7 @@ package Brain.Logger
             return;
          }
          logString = "[WARN]  " + getDateString() + logString;
+         emit(logString);
          if(mWantConsole)
          {
             Cc.warn(logString);
@@ -210,6 +240,7 @@ package Brain.Logger
             return;
          }
          logString = "[WARN] " + getDateString() + logString;
+         emit(logString);
          if(mWantConsole)
          {
             Cc.warnch(channel,logString);
@@ -223,6 +254,7 @@ package Brain.Logger
          var _loc3_:String = _loc4_ ? logString + "\n" + _loc4_ : logString;
          tryErrorCallback(_loc3_);
          logString = "[ERROR] " + getDateString() + _loc3_;
+         emit(logString);
          if(mWantConsole)
          {
             Cc.error(logString);
@@ -252,6 +284,7 @@ package Brain.Logger
          var _loc4_:String = _loc5_.hasOwnProperty("getStackTrace") ? _loc5_.getStackTrace() : null;
          logString = "[FATAL] " + getDateString() + logString;
          var _loc3_:String = logString + "\n" + _loc4_;
+         emit(_loc3_);
          if(mWantConsole)
          {
             displayConsole();
@@ -276,6 +309,7 @@ package Brain.Logger
             return;
          }
          logString = "[" + customLoggerString + "]  " + getDateString() + logString;
+         emit(logString);
          if(mWantConsole)
          {
             Cc.warn(logString);

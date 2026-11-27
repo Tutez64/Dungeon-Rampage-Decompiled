@@ -29,6 +29,8 @@ package Effects
       
       public static const BACK_DRAW_ORDER_OFFSET:Number = -0.2;
       
+      private static const NO_LOOP_LABEL:String = "noloop";
+      
       private static var sIconTextureCache:Dictionary = new Dictionary();
       
       private var mDBFacade:DBFacade;
@@ -169,14 +171,16 @@ package Effects
       
       public function play(loop:Boolean, finishedCallback:Function) : void
       {
-         var _loc4_:Point = null;
+         var _loc6_:Point = null;
          if(mAnimation == null)
          {
             return;
          }
+         var _loc3_:Boolean = mAnimation.getFrame("noloop") >= 0;
+         var _loc4_:Boolean = loop && !_loc3_;
          mFinishedCallback = finishedCallback;
          mWantsToPlay = true;
-         mOneShot = !loop && finishedCallback != null;
+         mOneShot = !_loc4_ && finishedCallback != null;
          mAnimation.composing = mVisible || !mOneShot || mMarkerHolder != null || mPendingMarkerContent != null;
          if(!mVisible && !mOneShot)
          {
@@ -184,11 +188,15 @@ package Effects
          }
          mAnimation.removeEventListener("complete",onAnimationComplete);
          mAnimation.resetMovieClips();
-         var _loc3_:Boolean = !loop && finishedCallback != null;
-         if(_loc3_)
+         var _loc5_:Boolean = !_loc4_ && finishedCallback != null;
+         if(_loc5_)
          {
             mAnimation.setMovieClipsPlayOnce();
             mAnimation.addEventListener("complete",onAnimationComplete);
+         }
+         else if(_loc3_)
+         {
+            mAnimation.setMovieClipsPlayOnce();
          }
          else
          {
@@ -196,9 +204,9 @@ package Effects
          }
          if(mLabel != null && mAnimation.getFrame(mLabel) >= 0)
          {
-            _loc4_ = mAnimation.gotoLabel(mLabel,loop);
-            mSegmentFrames = _loc4_.x >= 0 ? _loc4_.y - _loc4_.x + 1 : 0;
-            if(_loc3_ && _loc4_.x >= 0 && _loc4_.y - _loc4_.x < 1)
+            _loc6_ = mAnimation.gotoLabel(mLabel,_loc4_);
+            mSegmentFrames = _loc6_.x >= 0 ? _loc6_.y - _loc6_.x + 1 : 0;
+            if(_loc5_ && _loc6_.x >= 0 && _loc6_.y - _loc6_.x < 1)
             {
                parkStaticPooledEffect();
                return;
@@ -207,9 +215,9 @@ package Effects
          else
          {
             mSegmentFrames = 0;
-            mAnimation.loop = loop;
+            mAnimation.loop = _loc4_;
             mAnimation.currentFrame = 0;
-            if(_loc3_ && mAnimation.deepestFrames <= 1)
+            if(_loc5_ && mAnimation.deepestFrames <= 1)
             {
                parkStaticPooledEffect();
                return;

@@ -468,6 +468,11 @@ package UI.Inventory.Chests
                   "category":"storage"
                });
                closeBuyKeysPopUp();
+               if(UIHud.isThisAConsumbleChestId(mChestInfo.gmId))
+               {
+                  boughtKey(null);
+                  return;
+               }
                mPurchasingPopUp = new DBUIPopup(mDBFacade,"",Locale.getString("PURCHASING..."));
                MemoryTracker.track(mPurchasingPopUp,"DBUIPopup - created in ChestInfoCard.chestBuyCoinCallback()");
                mSceneGraphComponent.addChild(mPurchasingPopUp.root,50);
@@ -500,6 +505,11 @@ package UI.Inventory.Chests
                   "category":"storage"
                });
                closeBuyKeysPopUp();
+               if(UIHud.isThisAConsumbleChestId(mChestInfo.gmId))
+               {
+                  boughtKey(null);
+                  return;
+               }
                mPurchasingPopUp = new DBUIPopup(mDBFacade,"",Locale.getString("PURCHASING..."));
                MemoryTracker.track(mPurchasingPopUp,"DBUIPopup - created in ChestInfoCard.chestBuyGemCallback()");
                mSceneGraphComponent.addChild(mPurchasingPopUp.root,50);

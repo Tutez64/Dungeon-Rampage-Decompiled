@@ -8,6 +8,7 @@ package Actor
    import Brain.Logger.Logger;
    import Brain.Render.ActorSpriteSheetRenderer;
    import Brain.Render.IRenderer;
+   import Brain.Starling.StarlingLayerManager;
    import Brain.WorkLoop.LayerWorkComponent;
    import Brain.WorkLoop.PreRenderWorkComponent;
    import Collections.IMapIterator;
@@ -770,7 +771,7 @@ package Actor
             mStarlingRenderer.showOffImage(true);
             updateStarlingHitArea();
             this.visible = mPendingVisible;
-            mStarlingRenderer.setLayer(mPendingLayer);
+            mStarlingRenderer.setLayer(starlingLayer);
             if(mAnimName != null)
             {
                this.play(mAnimName,0,true,mLoop);
@@ -831,7 +832,7 @@ package Actor
             }
             updateStarlingHitArea();
             this.visible = mPendingVisible;
-            mStarlingRenderer.setLayer(mPendingLayer);
+            mStarlingRenderer.setLayer(starlingLayer);
             if(mHighlightActive)
             {
                mStarlingRenderer.setHighlightFilter(mHighlightColor,mHighlightAlpha,mHighlightBlur);
@@ -877,7 +878,7 @@ package Actor
          }
          updateStarlingHitArea();
          this.visible = mPendingVisible;
-         mStarlingRenderer.setLayer(mPendingLayer);
+         mStarlingRenderer.setLayer(starlingLayer);
          if(mHighlightActive)
          {
             mStarlingRenderer.setHighlightFilter(mHighlightColor,mHighlightAlpha,mHighlightBlur);
@@ -994,7 +995,7 @@ package Actor
          var _loc5_:Number = NaN;
          var _loc18_:Number = NaN;
          var _loc2_:Boolean = false;
-         var _loc26_:Boolean = false;
+         var _loc27_:Boolean = false;
          if(mStarlingRenderer == null || mActorGameObject == null)
          {
             return;
@@ -1005,12 +1006,17 @@ package Actor
             return;
          }
          var _loc24_:Sprite = _loc14_.root;
+         var _loc25_:int = StarlingLayerManager.resolveLayerIndex(_loc24_);
+         if(_loc25_ != 0 && mPendingLayer != 0)
+         {
+            mStarlingRenderer.setLayer(starlingLayerFor(_loc25_));
+         }
          var _loc8_:Number = _loc24_.x;
          var _loc10_:Number = _loc24_.y;
          var _loc12_:Number = _loc24_.rotation;
          var _loc6_:Number = _loc24_.scaleX;
          var _loc7_:Number = _loc24_.scaleY;
-         var _loc25_:Number = _loc24_.alpha;
+         var _loc26_:Number = _loc24_.alpha;
          var _loc20_:Boolean = _loc24_.visible;
          var _loc16_:Number = _loc12_;
          var _loc21_:NPCGameObject = mActorGameObject as NPCGameObject;
@@ -1023,7 +1029,7 @@ package Actor
          var _loc4_:Number = _loc9_ != null ? _loc9_.scaleY : _loc7_;
          var _loc11_:Number = this.x;
          var _loc13_:Number = this.y;
-         if(mStarlingRenderer.transformStale || _loc25_ > 1 || _loc25_ < 0 || _loc8_ != mSyncedRootX || _loc10_ != mSyncedRootY || _loc12_ != mSyncedRootRotation || _loc16_ != mSyncedRotation || _loc6_ != mSyncedRootScaleX || _loc7_ != mSyncedRootScaleY || _loc25_ != mSyncedRootAlpha || _loc3_ != mSyncedBodyScaleX || _loc4_ != mSyncedBodyScaleY || _loc11_ != mSyncedOffsetX || _loc13_ != mSyncedOffsetY)
+         if(mStarlingRenderer.transformStale || _loc26_ > 1 || _loc26_ < 0 || _loc8_ != mSyncedRootX || _loc10_ != mSyncedRootY || _loc12_ != mSyncedRootRotation || _loc16_ != mSyncedRotation || _loc6_ != mSyncedRootScaleX || _loc7_ != mSyncedRootScaleY || _loc26_ != mSyncedRootAlpha || _loc3_ != mSyncedBodyScaleX || _loc4_ != mSyncedBodyScaleY || _loc11_ != mSyncedOffsetX || _loc13_ != mSyncedOffsetY)
          {
             _loc19_ = _loc11_ * _loc3_ * _loc6_;
             _loc17_ = _loc13_ * _loc4_ * _loc7_;
@@ -1040,14 +1046,14 @@ package Actor
                _loc22_ = _loc8_ + _loc19_ * _loc5_ - _loc17_ * _loc18_;
                _loc23_ = _loc10_ + _loc19_ * _loc18_ + _loc17_ * _loc5_;
             }
-            mStarlingRenderer.setTransform(_loc22_,_loc23_,_loc16_ * 3.141592653589793 / 180,_loc6_ * _loc3_,_loc7_ * _loc4_,_loc25_,_loc8_,_loc10_);
+            mStarlingRenderer.setTransform(_loc22_,_loc23_,_loc16_ * 3.141592653589793 / 180,_loc6_ * _loc3_,_loc7_ * _loc4_,_loc26_,_loc8_,_loc10_);
             mSyncedRootX = _loc8_;
             mSyncedRootY = _loc10_;
             mSyncedRootRotation = _loc12_;
             mSyncedRotation = _loc16_;
             mSyncedRootScaleX = _loc6_;
             mSyncedRootScaleY = _loc7_;
-            mSyncedRootAlpha = _loc25_;
+            mSyncedRootAlpha = _loc26_;
             mSyncedBodyScaleX = _loc3_;
             mSyncedBodyScaleY = _loc4_;
             mSyncedOffsetX = _loc11_;
@@ -1066,9 +1072,9 @@ package Actor
             {
                mUnculledSinceLastFrame = true;
             }
-            _loc26_ = mCulled != _loc2_;
+            _loc27_ = mCulled != _loc2_;
             mCulled = _loc2_;
-            if(_loc26_ && _loc9_ != null && _loc14_.bodyAnimRenderer == this)
+            if(_loc27_ && _loc9_ != null && _loc14_.bodyAnimRenderer == this)
             {
                updateWeaponCulling(_loc9_);
             }
@@ -1328,8 +1334,19 @@ package Actor
          mPendingLayer = layerIndex;
          if(mStarlingRenderer != null)
          {
-            mStarlingRenderer.setLayer(layerIndex);
+            mStarlingRenderer.setLayer(starlingLayer);
          }
+      }
+      
+      private function starlingLayerFor(rootLayer:int) : int
+      {
+         return mPendingLayer != 0 && rootLayer == 35 ? rootLayer : mPendingLayer;
+      }
+      
+      private function get starlingLayer() : int
+      {
+         var _loc1_:ActorView = mActorGameObject != null ? mActorGameObject.actorView : null;
+         return starlingLayerFor(_loc1_ != null ? StarlingLayerManager.resolveLayerIndex(_loc1_.root) : 0);
       }
       
       public function setHighlightFilter(color:uint, alpha:Number = 8, blur:Number = 2) : void

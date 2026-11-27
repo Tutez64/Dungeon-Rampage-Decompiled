@@ -6,6 +6,7 @@ package Settings.Model
    import Settings.Model.Bindings.DisplayTimingBinding;
    import Settings.Model.Bindings.HudStyleBinding;
    import Settings.Model.Bindings.KeyBindingSettingBinding;
+   import Settings.Model.Bindings.LogFileBinding;
    import Settings.Model.Bindings.SoundVolumeBinding;
    import flash.utils.Dictionary;
    
@@ -85,6 +86,7 @@ package Settings.Model
             }
             _loc1_.coerceValue = null;
             _loc1_.descriptionKeyProvider = null;
+            _loc1_.action = null;
          }
          mDefinitions = null;
          mDefinitionsById = null;
@@ -124,6 +126,7 @@ package Settings.Model
       {
          var _loc1_:SettingsSection = section("controls");
          startupFlag(_loc1_,"steamInput");
+         _loc1_.setting("controllerBindings").action(openControllerBindings);
          _loc1_.flag("controllerRumble","want-controller-rumble");
          for each(var _loc2_:String in InputAction.ORDERED)
          {
@@ -156,7 +159,17 @@ package Settings.Model
       {
          var _loc1_:SettingsSection = section("advanced");
          startupFlag(_loc1_,"resumableConnection");
+         _loc1_.setting("saveLogs").defaultsTo(false).boundTo(new LogFileBinding());
+         if(mDBFacade.featureFlags.getFlagValue("want-open-logs-folder-button") && !mDBFacade.steamInputManager.isSteamDeckOrBigPicture)
+         {
+            _loc1_.setting("openLogsFolder").action(GameLogFile.openFolder);
+         }
          return _loc1_;
+      }
+      
+      private function openControllerBindings() : void
+      {
+         mDBFacade.steamInputManager.openBindingPanel();
       }
    }
 }

@@ -37,6 +37,10 @@ package Brain.SceneGraph
       
       public static const UI:int = 50;
       
+      public static const STARLING_FADE:int = 34;
+      
+      public static const STARLING_FADE_EXEMPT:int = 35;
+      
       public static const STARLING_OVERLAY:int = 36;
       
       public static const STARLING_HUD:int = 64;

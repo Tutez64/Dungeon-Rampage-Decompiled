@@ -1,9 +1,12 @@
 package Brain.Starling
 {
+   import Brain.Camera.Camera;
    import Brain.Facade.Facade;
    import Brain.Logger.Logger;
+   import Brain.Render.Layer;
    import Brain.Starling.SwfConverter.BakeScheduler;
    import Brain.Starling.SwfConverter.BakedPages;
+   import flash.display.DisplayObject;
    import flash.display.Sprite;
    import flash.display.Stage;
    import flash.display3D.Context3D;
@@ -13,6 +16,7 @@ package Brain.Starling
    import starling.animation.Juggler;
    import starling.core.Starling;
    import starling.display.DisplayObject;
+   import starling.display.Quad;
    import starling.display.Sprite;
    import starling.display.Stage;
    import starling.utils.Color;
@@ -29,6 +33,10 @@ package Brain.Starling
       protected static const LAYER_SORTED:String = "sorted";
       
       protected static const LAYER_FOREGROUND:String = "foreground";
+      
+      protected static const LAYER_FADE:String = "gameFade";
+      
+      protected static const LAYER_FADE_EXEMPT:String = "fadeExempt";
       
       protected static const LAYER_OVERFADE:String = "overfade";
       
@@ -52,6 +60,8 @@ package Brain.Starling
       
       protected var mLayers:Vector.<StarlingLayer>;
       
+      private var mFadeWash:Quad;
+      
       protected var mOnContextReady:Function;
       
       public function StarlingLayerManager(inFacade:Facade, stage:flash.display.Stage, designWidth:Number, designHeight:Number, onContextReady:Function = null)
@@ -64,9 +74,23 @@ package Brain.Starling
          init(stage,designWidth,designHeight);
       }
       
-      private static function keepAddOrder(a:DisplayObject, b:DisplayObject) : int
+      private static function keepAddOrder(a:starling.display.DisplayObject, b:starling.display.DisplayObject) : int
       {
          return 0;
+      }
+      
+      public static function resolveLayerIndex(node:flash.display.DisplayObject) : int
+      {
+         while(node != null && !(node is Layer))
+         {
+            node = node.parent;
+         }
+         if(!(node is Layer))
+         {
+            return 0;
+         }
+         var _loc2_:int = int(Layer(node).sortIndex);
+         return _loc2_ == 42 || _loc2_ == 46 ? 35 : _loc2_;
       }
       
       public function get worldCameraOffsetX() : Number
@@ -120,7 +144,7 @@ package Brain.Starling
       {
          for each(var _loc1_:StarlingLayer in mLayers)
          {
-            if(!(_loc1_.sortIndex == 36 || _loc1_.sortIndex == 64))
+            if(!(_loc1_.sortIndex == 36 || _loc1_.sortIndex == 64 || _loc1_.sortIndex == 34))
             {
                _loc1_.clean();
             }
@@ -175,6 +199,8 @@ package Brain.Starling
          createLayer(10,"background","normal",false,StarlingLayer.compareByY).bakeStaticImages = _loc3_;
          createLayer(20,"sorted","normal",true);
          createLayer(30,"foreground","normal");
+         createLayer(34,"gameFade","normal",false,null,true);
+         createLayer(35,"fadeExempt","normal",true);
          createLayer(46,"overfade","normal");
          createLayer(50,"tween","normal",false,null,true);
          BakeScheduler.enabled = mDBFacade.featureFlags.getFlagValue("starling-overlays") || mDBFacade.featureFlags.getFlagValue("starling-hud");
@@ -252,6 +278,40 @@ package Brain.Starling
          _loc2_.configureBackBuffer(_loc1_.width,_loc1_.height,mStarling.antiAliasing,SystemUtil.supportsDepthAndStencil);
       }
       
+      private function syncFadeWash() : void
+      {
+         var _loc3_:Camera = mDBFacade != null ? mDBFacade.camera : null;
+         var _loc2_:Number = _loc3_ != null ? _loc3_.backgroundFadeAlpha : 0;
+         var _loc4_:StarlingLayer = mLayerMap[34];
+         if(_loc2_ <= 0 || _loc4_ == null)
+         {
+            if(mFadeWash != null && mFadeWash.parent != null)
+            {
+               mFadeWash.removeFromParent();
+            }
+            return;
+         }
+         if(mFadeWash == null)
+         {
+            mFadeWash = new Quad(mStarling.stage.stageWidth,mStarling.stage.stageHeight);
+            mFadeWash.touchable = false;
+            mFadeWash.name = "BackgroundFade";
+         }
+         var _loc1_:uint = _loc3_.backgroundFadeColor;
+         if(mFadeWash.color != _loc1_)
+         {
+            mFadeWash.color = _loc1_;
+         }
+         if(mFadeWash.alpha != _loc2_)
+         {
+            mFadeWash.alpha = _loc2_;
+         }
+         if(mFadeWash.parent != _loc4_)
+         {
+            _loc4_.addChild(mFadeWash);
+         }
+      }
+      
       public function syncWorldTransform(worldTransformNode:flash.display.Sprite) : void
       {
          if(!isReady())
@@ -282,6 +342,7 @@ package Brain.Starling
             _loc8_.evaluateFrameLayerUpdate(_loc5_);
          }
          Pool.putMatrix(_loc5_);
+         syncFadeWash();
          if(!mStarling.contextValid)
          {
             return;

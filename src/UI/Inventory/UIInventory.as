@@ -7,6 +7,7 @@ package UI.Inventory
    import Account.ItemInfo;
    import Account.PetInfo;
    import Account.StackableInfo;
+   import Account.StoreServices;
    import Account.StoreServicesController;
    import Brain.AssetRepository.AssetLoadingComponent;
    import Brain.AssetRepository.SwfAsset;
@@ -670,6 +671,7 @@ package UI.Inventory
       
       private function updateRevealLoot(chestInstanceId:uint, details:*) : void
       {
+         StoreServices.recordItemBoxOpened(mDBFacade,mLastActedChestGmId);
          mConsumableChestCard.updateRevealLoot(details);
          mChestCard.updateRevealLoot(details);
          removeChestFromInventory(chestInstanceId);

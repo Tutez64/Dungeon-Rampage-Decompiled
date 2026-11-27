@@ -180,7 +180,7 @@ package UI.Shop
          this.processGMOffers();
          this.sortOffers();
          this.filterOffers();
-         displayCategoryPage();
+         this.displayFilteredOffers();
       }
       
       public function destroy() : void
@@ -1070,10 +1070,12 @@ package UI.Shop
       {
          mSelectedHero = gmHero;
          this.filterOffers();
-         if(mCurrentTab == "WEAPON")
-         {
-            this.refreshPagination(this.firstWeaponPageForActiveHero());
-         }
+         this.displayFilteredOffers();
+      }
+      
+      private function displayFilteredOffers() : void
+      {
+         this.refreshPagination(mCurrentTab == "WEAPON" ? this.firstWeaponPageForActiveHero() : mCurrentPage);
          this.displayCategoryPage();
       }
       

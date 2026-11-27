@@ -13,7 +13,9 @@ package NetworkCode.Transport
       
       public var tlsOffered:Boolean;
       
-      public function GameEndpoints(address:String, port:int, wssPath:String = "", enforceServerCertificate:Boolean = true, tlsOffered:Boolean = true)
+      public var fallbackPort:int;
+      
+      public function GameEndpoints(address:String, port:int, wssPath:String = "", enforceServerCertificate:Boolean = true, tlsOffered:Boolean = true, fallbackPort:int = 0)
       {
          super();
          this.address = address;
@@ -21,6 +23,7 @@ package NetworkCode.Transport
          this.wssPath = normalizePath(wssPath);
          this.enforceServerCertificate = enforceServerCertificate;
          this.tlsOffered = tlsOffered;
+         this.fallbackPort = fallbackPort;
       }
       
       private static function describePath(path:String) : String
@@ -39,7 +42,13 @@ package NetworkCode.Transport
       
       public function get wssUrl() : String
       {
-         return wssPath == "" ? "" : "wss://" + authority + wssPath;
+         return wssUrlForPort(port);
+      }
+      
+      public function wssUrlForPort(port:int) : String
+      {
+         var _loc2_:String = port == 443 ? address : address + ":" + port;
+         return wssPath == "" ? "" : "wss://" + _loc2_ + wssPath;
       }
       
       public function get authority() : String
@@ -49,7 +58,7 @@ package NetworkCode.Transport
       
       public function toString() : String
       {
-         return "GameEndpoints(" + address + ":" + port + " tlsSocket=" + (tlsOffered ? "offered" : "not offered") + " wssPath=" + describePath(wssPath) + " enforceCert=" + enforceServerCertificate + ")";
+         return "GameEndpoints(" + address + ":" + port + " tlsSocket=" + (tlsOffered ? "offered" : "not offered") + " fallbackPort=" + fallbackPort + " wssPath=" + describePath(wssPath) + " enforceCert=" + enforceServerCertificate + ")";
       }
    }
 }

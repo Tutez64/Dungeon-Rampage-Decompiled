@@ -26,15 +26,20 @@ package NetworkCode.Transport
          {
             return;
          }
+         var _loc4_:int = int(endpoints.fallbackPort != endpoints.port ? endpoints.fallbackPort : 0);
          if(!experimentalWebSocketReconnects)
          {
-            addTlsSocket();
-            addWebSocket();
+            addTlsSocket(endpoints.port);
+            addWebSocket(endpoints.port);
+            addTlsSocket(_loc4_);
+            addWebSocket(_loc4_);
          }
          else
          {
-            addWebSocket();
-            addTlsSocket();
+            addWebSocket(endpoints.port);
+            addWebSocket(_loc4_);
+            addTlsSocket(endpoints.port);
+            addTlsSocket(_loc4_);
          }
       }
       
@@ -108,23 +113,32 @@ package NetworkCode.Transport
          return new SessionTransport(url,_loc3_,_loc4_,mCredentialSource);
       }
       
-      private function addWebSocket() : void
+      private function addWebSocket(port:int) : void
       {
-         var _loc1_:String = mEndpoints.wssUrl;
-         if(_loc1_ == "")
+         if(!usablePort(port))
          {
             return;
          }
-         mCandidates.push(new TransportCandidate("wss","",0,_loc1_));
+         var _loc2_:String = mEndpoints.wssUrlForPort(port);
+         if(_loc2_ == "")
+         {
+            return;
+         }
+         mCandidates.push(new TransportCandidate("wss","",0,_loc2_));
       }
       
-      private function addTlsSocket() : void
+      private function addTlsSocket(port:int) : void
       {
-         if(!mEndpoints.tlsOffered)
+         if(!mEndpoints.tlsOffered || !usablePort(port))
          {
             return;
          }
-         mCandidates.push(new TransportCandidate("tlsSocket",mEndpoints.address,mEndpoints.port));
+         mCandidates.push(new TransportCandidate("tlsSocket",mEndpoints.address,port));
+      }
+      
+      private function usablePort(port:int) : Boolean
+      {
+         return port > 0 && port <= 65535;
       }
    }
 }

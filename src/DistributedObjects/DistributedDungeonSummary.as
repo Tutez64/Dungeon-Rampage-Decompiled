@@ -55,6 +55,7 @@ package DistributedObjects
    import Town.TownHeader;
    import UI.CountdownTextTimer;
    import UI.FriendManager.UIFriendManager;
+   import UI.Hud.UIHud;
    import UI.Inventory.Chests.ChestBuyKeysPopUp;
    import UI.Inventory.Chests.ChestKeySlot;
    import UI.Inventory.Chests.ChestRevealPopUp;
@@ -1324,6 +1325,10 @@ package DistributedObjects
             details.NewWeaponDetails.id = weapon_id;
             if(!mTookLastItem)
             {
+               if(mSelectedGMChest != null)
+               {
+                  StoreServices.recordItemBoxOpened(mDBFacade,mSelectedGMChest.Id);
+               }
                callbackHelper = function(param1:*):Function
                {
                   var details:* = param1;
@@ -1924,6 +1929,11 @@ package DistributedObjects
                closeKeylessChestPopup();
                closeKeyChestPopup();
                closeInfoPopup();
+               if(UIHud.isThisAConsumbleChestId(mSelectedGMChest.Id))
+               {
+                  boughtKey(null);
+                  return;
+               }
                mInfoPopup = new DBUIPopup(mDBFacade,"",Locale.getString("PURCHASING..."));
                MemoryTracker.track(mInfoPopup,"DBUIPopup - created in DistributedDungeonSummary.chestBuyCoinCallback()");
                mSceneGraphComponent.addChild(mInfoPopup.root,105);
@@ -1967,6 +1977,11 @@ package DistributedObjects
                closeKeylessChestPopup();
                closeKeyChestPopup();
                closeInfoPopup();
+               if(UIHud.isThisAConsumbleChestId(mSelectedGMChest.Id))
+               {
+                  boughtKey(null);
+                  return;
+               }
                mInfoPopup = new DBUIPopup(mDBFacade,"",Locale.getString("PURCHASING..."));
                MemoryTracker.track(mInfoPopup,"DBUIPopup - created in DistributedDungeonSummary.chestBuyGemCallback()");
                mSceneGraphComponent.addChild(mInfoPopup.root,105);

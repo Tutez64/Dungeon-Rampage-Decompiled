@@ -491,9 +491,19 @@ package Brain.Camera
          return mTweenZoom;
       }
       
-      public function fadeBackground(excludes:Array, duration:uint, transitionDur:Number, color:Vector3D, alpha:Number) : void
+      public function fadeBackground(excludes:Array, duration:uint, transitionDur:Number, color:Vector3D, alpha:Number) : uint
       {
-         mBackgroundFader.doFade(excludes,duration,transitionDur,color,alpha);
+         return mBackgroundFader.doFade(excludes,duration,transitionDur,color,alpha);
+      }
+      
+      public function cancelBackgroundFade(requestId:uint) : void
+      {
+         mBackgroundFader.cancelFade(requestId);
+      }
+      
+      public function forceStopBackgroundFade() : void
+      {
+         mBackgroundFader.forceStop();
       }
       
       public function doLetterboxEffect(duration:uint, transitionDur:Number, color:Vector3D, alpha:Number) : void

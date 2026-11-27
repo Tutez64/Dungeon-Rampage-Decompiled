@@ -1470,7 +1470,6 @@ package UI.Hud.StarlingConverted
                _loc3_ = mFacade.camera != null ? mFacade.camera.backgroundFadeAlpha : 0;
                _loc2_ = uint(mFacade.camera != null ? mFacade.camera.backgroundFadeColor : 0);
                mCut.syncChatOverlay(_loc3_,_loc2_);
-               mCut.fade(_loc3_,_loc2_);
             }
          }
          catch(error:Error)
@@ -2111,7 +2110,7 @@ package UI.Hud.StarlingConverted
       {
          try
          {
-            mSuppressNextExitMenuToggle = mFacade.inputManager.check(27) || mFacade.steamInputManager.pressedAction("menu_cancel");
+            mSuppressNextExitMenuToggle = mFacade.inputManager.check(27);
          }
          catch(error:Error)
          {

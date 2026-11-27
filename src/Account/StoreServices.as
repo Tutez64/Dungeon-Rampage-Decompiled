@@ -6,6 +6,7 @@ package Account
    import Collections.Map;
    import Facade.DBFacade;
    import GameMasterDictionary.GMOffer;
+   import UI.Hud.UIHud;
    
    public class StoreServices
    {
@@ -93,6 +94,26 @@ package Account
                successCallback(param1);
             }
          },errorCallback);
+      }
+      
+      public static function recordItemBoxOpened(dbFacade:DBFacade, gmChestId:uint) : void
+      {
+         var _loc4_:int = 0;
+         if(!UIHud.isThisAConsumbleChestId(gmChestId))
+         {
+            return;
+         }
+         var _loc3_:Vector.<KeyInfo> = dbFacade.dbAccountInfo.inventoryInfo.keys;
+         _loc4_ = 0;
+         while(_loc4_ < _loc3_.length)
+         {
+            if(_loc3_[_loc4_].gmKey != null && _loc3_[_loc4_].gmKey.ChestId == gmChestId)
+            {
+               recordCoinsSpent(dbFacade,_loc3_[_loc4_].gmKeyOffer);
+               return;
+            }
+            _loc4_++;
+         }
       }
       
       private static function recordCoinsSpent(dbFacade:DBFacade, gmOffer:GMOffer) : void

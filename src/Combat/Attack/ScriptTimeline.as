@@ -54,6 +54,8 @@ package Combat.Attack
       
       protected var mIsLooping:Boolean = false;
       
+      private var mGotoPending:Boolean = false;
+      
       private var mFinishedNaturally:Boolean = false;
       
       protected var mTotalFrames:uint;
@@ -296,6 +298,8 @@ package Combat.Attack
          mTargetActor = targetActor;
          mIsPlaying = true;
          mFinishedNaturally = false;
+         mIsLooping = false;
+         mGotoPending = false;
          mLoop = loop;
          mPlaySpeed = playSpeed;
          if(mPlayTimelineTask != null)
@@ -411,6 +415,7 @@ package Combat.Attack
       {
          mPlayHeadTime = gotoFrame;
          mIsLooping = true;
+         mGotoPending = true;
       }
       
       protected function processTimelineFrame(timelineActionMap:Map, currentFrame:int, gameClock:GameClock) : void
@@ -452,6 +457,12 @@ package Combat.Attack
          {
             processTimelineActions(_loc3_,gameClock);
             mLastExecutedFrame = _loc3_;
+            if(mGotoPending)
+            {
+               mGotoPending = false;
+               mLastExecutedFrame = int(mPlayHeadTime) - 1;
+               break;
+            }
             _loc3_++;
          }
          updatePlayHead(gameClock);

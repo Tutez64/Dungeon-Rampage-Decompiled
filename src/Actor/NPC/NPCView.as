@@ -17,9 +17,13 @@ package Actor.NPC
       
       public static var HIT_AREA_Y_OFFSET:Number;
       
+      private static const RAISED_TRAP_MARKERS:Array = ["TRAP_SPIKE","TRAP_SPEAR","SPIKETRAP","FLAMESPIKES","PALACE_SPIKES","PALACE_SLICER","NORDIC_CAVE_EMITTER"];
+      
       protected var mParentNPCObject:NPCGameObject;
       
       protected var mBodyOffAnimRenderer:ActorRenderer;
+      
+      private var mAuthoredLayer:int = 0;
       
       protected var mActivateSoundEffect:SoundAsset;
       
@@ -126,6 +130,45 @@ package Actor.NPC
          return mBodyOffAnimRenderer;
       }
       
+      private function get isRaisedTrap() : Boolean
+      {
+         var _loc1_:String = mParentNPCObject.actorData != null ? mParentNPCObject.actorData.constant : null;
+         if(_loc1_ == null)
+         {
+            return false;
+         }
+         for each(var _loc2_:String in RAISED_TRAP_MARKERS)
+         {
+            if(_loc1_.indexOf(_loc2_) >= 0)
+            {
+               return true;
+            }
+         }
+         return false;
+      }
+      
+      protected function get onStateLayer() : int
+      {
+         if(this.layer != mAuthoredLayer || mAuthoredLayer != 10 || mParentNPCObject.isDead() || !isRaisedTrap)
+         {
+            return this.layer;
+         }
+         return 20;
+      }
+      
+      override public function addToStage() : void
+      {
+         if(mAuthoredLayer == 0)
+         {
+            mAuthoredLayer = this.layer;
+         }
+         super.addToStage();
+         if(mParentNPCObject.triggerState && mBodyAnimRenderer != null)
+         {
+            mBodyAnimRenderer.setLayer(onStateLayer);
+         }
+      }
+      
       public function set triggerState(value:Boolean) : void
       {
          var _loc2_:Boolean = mParentNPCObject.triggerState != value;
@@ -145,7 +188,7 @@ package Actor.NPC
             {
                if(mSceneGraphComponent.contains(root,this.layer))
                {
-                  mBodyAnimRenderer.setLayer(this.layer);
+                  mBodyAnimRenderer.setLayer(onStateLayer);
                }
                mBodyAnimRenderer.visible = true;
                mBodyAnimRenderer.play(mAnimName,0,_loc2_,mBodyAnimRenderer.loop);

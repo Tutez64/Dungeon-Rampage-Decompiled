@@ -20,6 +20,8 @@ package Combat.Attack
       
       private var mAlpha:Number;
       
+      private var mFadeId:uint = 0;
+      
       public function FadeBackgroundTimelineAction(actorGameObject:ActorGameObject, actorView:ActorView, dbFacade:DBFacade, duration:uint, color:Vector3D, alpha:Number, transitionDur:Number)
       {
          mDuration = duration;
@@ -50,14 +52,26 @@ package Combat.Attack
          {
             return;
          }
+         if(mFadeId != 0)
+         {
+            mDBFacade.camera.cancelBackgroundFade(mFadeId);
+         }
          var _loc2_:Array = [];
          _loc2_.push(mActorView.root);
-         mDBFacade.camera.fadeBackground(_loc2_,mDuration,mTransitionDuration,mColor,mAlpha);
+         mFadeId = mDBFacade.camera.fadeBackground(_loc2_,mDuration,mTransitionDuration,mColor,mAlpha);
       }
       
       override public function stop() : void
       {
-         mDBFacade.camera.killBackgroundFader();
+         if(mFadeId == 0)
+         {
+            return;
+         }
+         if(mTimeline == null || !mTimeline.finishedNaturally)
+         {
+            mDBFacade.camera.cancelBackgroundFade(mFadeId);
+         }
+         mFadeId = 0;
       }
    }
 }

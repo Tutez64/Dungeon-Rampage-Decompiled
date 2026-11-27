@@ -63,6 +63,12 @@ package Settings.Model
       
       public static const START_WINDOWED:String = "startWindowed";
       
+      public static const CONTROLLER_BINDINGS:String = "controllerBindings";
+      
+      public static const SAVE_LOGS:String = "saveLogs";
+      
+      public static const OPEN_LOGS_FOLDER:String = "openLogsFolder";
+      
       public static const STARLING_RENDERER:String = "starlingRenderer";
       
       public static const RESUMABLE_CONNECTION:String = "resumableConnection";

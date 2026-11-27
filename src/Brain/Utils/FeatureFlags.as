@@ -32,6 +32,8 @@ package Brain.Utils
       
       public static const FILE_LOGGING_BY_DEFAULT:String = "file-logging-by-default";
       
+      public static const WANT_OPEN_LOGS_FOLDER_BUTTON:String = "want-open-logs-folder-button";
+      
       public static const START_WINDOWED:String = "start-windowed";
       
       public static const DEBUG_OUTLINE_SWF_FALLBACK_PROPS:String = "debug-outline-swf-fallback-props";
@@ -83,6 +85,7 @@ package Brain.Utils
          addFeatureFlag("want-steam-achievements",true);
          addFeatureFlag("start-windowed",false);
          addFeatureFlag("file-logging-by-default",false);
+         addFeatureFlag("want-open-logs-folder-button",false);
          addFeatureFlag("debug-outline-swf-fallback-props",false);
          addFeatureFlag("debug-outline-swf-fallback",false);
          addFeatureFlag("auto-size-text",true);

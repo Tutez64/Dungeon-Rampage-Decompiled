@@ -206,7 +206,7 @@ package UI.Leaderboard
                mJoinOnlineFriendButton.root.visible = true;
                joinFriendCallback = function():void
                {
-                  var _loc1_:Boolean = false;
+                  var jumpToMap:Boolean;
                   if(mDBFacade.dbAccountInfo.inventoryInfo.getEquipedItemsOnAvatar(mDBFacade.dbAccountInfo.activeAvatarInfo.id).length == 0)
                   {
                      mDBFacade.warningPopup("Warning","Cannot enter dungeon with no weapons equipped.");
@@ -214,12 +214,15 @@ package UI.Leaderboard
                   else
                   {
                      mDBFacade.metrics.log("JoinFriend",{"friendId":data.id});
-                     _loc1_ = false;
+                     jumpToMap = false;
                      if(mLeaderboard.currentStateName == "MapTownSubState")
                      {
-                        _loc1_ = true;
+                        jumpToMap = true;
                      }
-                     mDBFacade.mainStateMachine.enterLoadingScreenState(0,"",data.id,0,_loc1_);
+                     mDBFacade.playerActivityCount.afterMaintenanceCheck(function():void
+                     {
+                        mDBFacade.mainStateMachine.enterLoadingScreenState(0,"",data.id,0,jumpToMap);
+                     });
                   }
                };
                mJoinOnlineFriendButton.releaseCallback = joinFriendCallback;

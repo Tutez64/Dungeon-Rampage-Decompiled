@@ -1,5 +1,6 @@
 package UI.Map
 {
+   import Account.AvatarInfo;
    import Account.MapnodeInfo;
    import Actor.FloatingMessage;
    import Actor.Revealer;
@@ -34,14 +35,17 @@ package UI.Map
    import UI.InfiniteIsland.II_UIMapBattlePopup;
    import UI.Popup.DBUIOneButtonPopup;
    import UI.Popup.DBUIUltimateRampagePopup;
+   import flash.display.DisplayObject;
    import flash.display.MovieClip;
    import flash.events.Event;
    import flash.events.MouseEvent;
    import flash.events.TimerEvent;
    import flash.filters.GlowFilter;
+   import flash.geom.Matrix;
    import flash.geom.Point;
    import flash.geom.Rectangle;
    import flash.text.TextField;
+   import flash.utils.Dictionary;
    import flash.utils.Timer;
    
    public class UIMapWorldMap
@@ -173,6 +177,8 @@ package UI.Map
       
       private var mEpochCountdownTimer:Timer;
       
+      private var mTrophyArt:Dictionary = new Dictionary();
+      
       public function UIMapWorldMap(dbFacade:DBFacade, rootMovieClip:MovieClip, townSwfAsset:SwfAsset, townStateMachine:TownStateMachine)
       {
          super();
@@ -207,6 +213,7 @@ package UI.Map
          mWorkComponent = new LogicalWorkComponent(mDBFacade,"UIMapWorldMap");
          mDBFacade.mouseCursorManager.popMouseCursor(mMapCursorKey);
          mMapCursorKey = mDBFacade.mouseCursorManager.pushMouseCursor("HAND");
+         mDBFacade.playerActivityCount.fetchPublicDungeonActivityLevel();
          mWorkComponent.doEverySeconds(59,mDBFacade.playerActivityCount.fetchPublicDungeonActivityLevel);
          finalLeagueBounds = mRootMovieClip.worldmap.infinite_island_league.getRect(mRootMovieClip.worldmap.infinite_island_league);
          globalBottomRight = mDBFacade.designLocalToGlobal(mRootMovieClip.worldmap.infinite_island_league,finalLeagueBounds.bottomRight);
@@ -1822,6 +1829,7 @@ package UI.Map
                      _loc13_ = true;
                      _loc9_ = _loc10_.locked;
                   }
+                  showTrophyFromMask(_loc10_,_loc3_,_loc9_);
                   if(!_loc13_)
                   {
                      _loc2_ = true;
@@ -1891,6 +1899,56 @@ package UI.Map
          return _loc2_;
       }
       
+      private function showTrophyFromMask(node:MovieClip, gmMapNode:GMMapNode, visibleButton:MovieClip) : void
+      {
+         var _loc6_:Matrix = null;
+         var _loc5_:Matrix = null;
+         if(gmMapNode.NodeType != GMMapNode.BOSS_NODE_TYPE && gmMapNode.NodeType != GMMapNode.INFINITE_NODE_TYPE)
+         {
+            return;
+         }
+         var _loc8_:DisplayObject = trophyArt(node);
+         if(_loc8_ == null || visibleButton == null)
+         {
+            return;
+         }
+         var _loc7_:AvatarInfo = mDBFacade.dbAccountInfo.activeAvatarInfo;
+         _loc8_.visible = _loc7_ != null && _loc7_.hasTrophy(gmMapNode.BitIndex);
+         if(_loc8_.visible && !node.visible)
+         {
+            node.visible = true;
+            for each(var _loc4_:String in ["reward01","reward02","reward03","reward04"])
+            {
+               if(node[_loc4_])
+               {
+                  node[_loc4_].visible = false;
+               }
+            }
+         }
+         if(_loc8_.parent != visibleButton)
+         {
+            _loc6_ = _loc8_.transform.matrix;
+            _loc6_.concat(_loc8_.parent.transform.matrix);
+            _loc5_ = visibleButton.transform.matrix;
+            _loc5_.invert();
+            _loc6_.concat(_loc5_);
+            visibleButton.addChild(_loc8_);
+            _loc8_.transform.matrix = _loc6_;
+         }
+      }
+      
+      private function trophyArt(node:MovieClip) : DisplayObject
+      {
+         var _loc2_:DisplayObject = mTrophyArt[node] as DisplayObject;
+         var _loc3_:MovieClip = node.defeated as MovieClip;
+         if(_loc2_ == null && _loc3_ != null && _loc3_.numChildren > 0)
+         {
+            _loc2_ = _loc3_.getChildAt(_loc3_.numChildren - 1);
+            mTrophyArt[node] = _loc2_;
+         }
+         return _loc2_;
+      }
+      
       private function setupMapNodeButtons() : void
       {
          mOpenNodeButtons = new Map();
@@ -1939,26 +1997,33 @@ package UI.Map
       
       public function battleButtonCallback() : void
       {
-         var _loc2_:DBUIOneButtonPopup = null;
-         var _loc1_:DBUIOneButtonPopup = null;
+         var trophy_popup:DBUIOneButtonPopup;
+         var node:GMMapNode;
+         var isPrivate:Boolean;
+         var popup:DBUIOneButtonPopup;
          if(mCurrentNode.LevelRequirement <= mDBFacade.dbAccountInfo.activeAvatarInfo.ogLevel)
          {
             if(mCurrentNode.TrophyRequirement > mDBFacade.dbAccountInfo.trophies)
             {
                mDBFacade.metrics.log("NotEnoughTrophiesWarning");
-               _loc2_ = new DBUIOneButtonPopup(mDBFacade,"MAP_DEBUG_POPUP","STOP IT!","NO! NOT ENOUGH TROPHIES!","OK",null);
-               MemoryTracker.track(_loc2_,"DBUIOneButtonPopup - created in UIMapWorldMap.battleButtonCallback()");
+               trophy_popup = new DBUIOneButtonPopup(mDBFacade,"MAP_DEBUG_POPUP","STOP IT!","NO! NOT ENOUGH TROPHIES!","OK",null);
+               MemoryTracker.track(trophy_popup,"DBUIOneButtonPopup - created in UIMapWorldMap.battleButtonCallback()");
                return;
             }
             if(mapNodeOpen(mCurrentNode))
             {
-               mDBFacade.mainStateMachine.enterLoadingScreenState(mCurrentNode.Id,mCurrentNode.NodeType,0,0,true,mBattlePopup.IsPrivate);
+               node = mCurrentNode;
+               isPrivate = mBattlePopup.IsPrivate;
+               mDBFacade.playerActivityCount.afterMaintenanceCheck(function():void
+               {
+                  mDBFacade.mainStateMachine.enterLoadingScreenState(node.Id,node.NodeType,0,0,true,isPrivate);
+               });
             }
          }
          else
          {
-            _loc1_ = new DBUIOneButtonPopup(mDBFacade,"MAP_DEBUG_POPUP","STOP IT!","NO! NOT HIGH ENOUGH LEVEL!","OK",null);
-            MemoryTracker.track(_loc1_,"DBUIOneButtonPopup - created in UIMapWorldMap.battleButtonCallback()");
+            popup = new DBUIOneButtonPopup(mDBFacade,"MAP_DEBUG_POPUP","STOP IT!","NO! NOT HIGH ENOUGH LEVEL!","OK",null);
+            MemoryTracker.track(popup,"DBUIOneButtonPopup - created in UIMapWorldMap.battleButtonCallback()");
          }
       }
       

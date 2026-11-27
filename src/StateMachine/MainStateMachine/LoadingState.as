@@ -9,7 +9,6 @@ package StateMachine.MainStateMachine
    import Brain.Event.EventComponent;
    import Brain.Logger.Logger;
    import Brain.StateMachine.State;
-   import Config.DBConfigManager;
    import Config.ServiceDiscoveryLoader;
    import Config.ServiceDiscoveryReadyEvent;
    import Events.DBAccountLoadedEvent;
@@ -72,8 +71,7 @@ package StateMachine.MainStateMachine
          mEventComponent.addListener("ManagersLoadedEvent",managersLoaded);
          mEventComponent.addListener("DB_ACCOUNT_INFO_LOADED",accountLoaded);
          mEventComponent.addListener("MATCH_MAKER_LOADED",matchMakerReady);
-         var _loc1_:DBConfigManager = new DBConfigManager(mDBFacade);
-         _loc1_.init();
+         mDBFacade.loadInitialConfiguration();
          AssetLoader.stopTrackingLoads();
       }
       

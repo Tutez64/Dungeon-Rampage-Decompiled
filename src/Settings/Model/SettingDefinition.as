@@ -19,6 +19,8 @@ package Settings.Model
       
       public var defaultValue:*;
       
+      public var action:Function;
+      
       public var binding:ISettingBinding;
       
       public var requiresRestart:Boolean;
@@ -93,6 +95,11 @@ package Settings.Model
          return _loc2_;
       }
       
+      public function get isAction() : Boolean
+      {
+         return action != null;
+      }
+      
       public function get isChoice() : Boolean
       {
          return choices != null;
@@ -100,7 +107,7 @@ package Settings.Model
       
       public function get isSlider() : Boolean
       {
-         return !isChoice && !isKeyBinding && !isNaN(minimum);
+         return !isAction && !isChoice && !isKeyBinding && !isNaN(minimum);
       }
       
       public function get isKeyBinding() : Boolean
@@ -110,7 +117,7 @@ package Settings.Model
       
       public function get isBoolean() : Boolean
       {
-         return !isChoice && !isSlider && !isKeyBinding;
+         return !isAction && !isChoice && !isSlider && !isKeyBinding;
       }
       
       public function get isPersisted() : Boolean

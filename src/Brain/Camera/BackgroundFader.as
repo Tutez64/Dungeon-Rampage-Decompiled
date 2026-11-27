@@ -18,7 +18,15 @@ package Brain.Camera
       
       private var mExcludes:Array;
       
+      private var mRequests:Object = {};
+      
+      private var mNextFadeId:uint = 1;
+      
       private var mRectSprite:Sprite;
+      
+      private var mActive:Boolean = false;
+      
+      private var mCurrentAlpha:Number = 0;
       
       private var mDuration:uint;
       
@@ -51,28 +59,75 @@ package Brain.Camera
          MemoryTracker.track(mWorkComponent,"LogicalWorkComponent - created in BackgroundFader()","brain");
       }
       
-      public function doFade(excludes:Array, duration:uint, transitionDur:Number, color:Vector3D, alpha:Number) : void
+      public function doFade(excludes:Array, duration:uint, transitionDur:Number, color:Vector3D, alpha:Number) : uint
       {
-         var _loc6_:int = 0;
-         if(!mRectSprite)
+         var _loc8_:int = 0;
+         var _loc6_:uint = mNextFadeId++;
+         mRequests[_loc6_] = excludes;
+         if(!mActive)
          {
             mDuration = duration;
             mTransitionDuration = transitionDur;
             mColor = new Vector3D(color.x,color.y,color.z);
             mAlpha = alpha;
             mOffset = alpha / transitionDur;
-            mExcludes = excludes;
+            mExcludes = excludes.concat();
             execute();
          }
          else
          {
-            _loc6_ = mDuration - mFramesElapsed;
-            mDuration = _loc6_ > duration ? _loc6_ : duration;
+            _loc8_ = mDuration - mFramesElapsed;
+            mDuration = _loc8_ > duration ? _loc8_ : duration;
             mTransitionDuration = transitionDur;
             mFramesElapsed = 0;
             mAlpha = mAlpha > alpha ? mAlpha : alpha;
             mOffset = mAlpha / mTransitionDuration;
+            for each(var _loc7_:Sprite in excludes)
+            {
+               if(mExcludes.indexOf(_loc7_) < 0)
+               {
+                  mExcludes.push(_loc7_);
+                  mFacade.sceneGraphManager.addChild(_loc7_,46);
+               }
+            }
          }
+         return _loc6_;
+      }
+      
+      public function cancelFade(requestId:uint) : void
+      {
+         if(!mActive || mRequests[requestId] == null)
+         {
+            return;
+         }
+         for each(var _loc2_:Sprite in mRequests[requestId])
+         {
+            if(!excludedByOther(_loc2_,requestId))
+            {
+               mExcludes.splice(mExcludes.indexOf(_loc2_),1);
+               if(_loc2_.parent != null)
+               {
+                  mFacade.sceneGraphManager.addChild(_loc2_,20);
+               }
+            }
+         }
+         delete mRequests[requestId];
+         if(mExcludes.length == 0)
+         {
+            ResetFade();
+         }
+      }
+      
+      private function excludedByOther(sprite:Sprite, skipId:uint) : Boolean
+      {
+         for each(var _loc3_:Array in mRequests)
+         {
+            if(_loc3_ != mRequests[skipId] && _loc3_.indexOf(sprite) >= 0)
+            {
+               return true;
+            }
+         }
+         return false;
       }
       
       private function execute() : void
@@ -82,16 +137,21 @@ package Brain.Camera
             ResetFade();
          }
          mFramesElapsed = 0;
-         mRectSprite = new Sprite();
-         MemoryTracker.track(mRectSprite,"Sprite - fade rect created in BackgroundFader.execute()","brain");
-         mRectSprite.graphics.beginFill(mColor.x << 16 | mColor.y << 8 | mColor.z,1);
-         mStartTop = mFacade.camera.visibleRectangle.top - 1300 * 0.5;
-         mStartLeft = mFacade.camera.visibleRectangle.left - 1300 * 0.5;
-         mRectSprite.graphics.drawRect(mStartLeft,mStartTop,mFacade.stageRef.fullScreenWidth + 1300,mFacade.stageRef.fullScreenHeight + 1300);
-         mRectSprite.graphics.endFill();
-         mRectSprite.cacheAsBitmap = true;
-         mRectSprite.alpha = 0;
-         mFacade.sceneGraphManager.addChild(mRectSprite,42);
+         mActive = true;
+         mCurrentAlpha = 0;
+         if(mFacade.starlingLayerManager == null)
+         {
+            mRectSprite = new Sprite();
+            MemoryTracker.track(mRectSprite,"Sprite - fade rect created in BackgroundFader.execute()","brain");
+            mRectSprite.graphics.beginFill(mColor.x << 16 | mColor.y << 8 | mColor.z,1);
+            mStartTop = mFacade.camera.visibleRectangle.top - 1300 * 0.5;
+            mStartLeft = mFacade.camera.visibleRectangle.left - 1300 * 0.5;
+            mRectSprite.graphics.drawRect(mStartLeft,mStartTop,mFacade.stageRef.fullScreenWidth + 1300,mFacade.stageRef.fullScreenHeight + 1300);
+            mRectSprite.graphics.endFill();
+            mRectSprite.cacheAsBitmap = true;
+            mRectSprite.alpha = 0;
+            mFacade.sceneGraphManager.addChild(mRectSprite,42);
+         }
          for each(var _loc1_:Sprite in mExcludes)
          {
             mFacade.sceneGraphManager.addChild(_loc1_,46);
@@ -101,23 +161,30 @@ package Brain.Camera
       
       public function UpdateBackgroundFade(clock:GameClock) : void
       {
-         if(!mRectSprite)
+         if(!mActive)
          {
-            Logger.error("BackgroundFader with null RectSprite");
+            Logger.error("BackgroundFader inactive");
             return;
          }
-         mRectSprite.x = mFacade.camera.visibleRectangle.left - mStartLeft - 1300 * 0.5;
-         mRectSprite.y = mFacade.camera.visibleRectangle.top - mStartTop - 1300 * 0.5;
+         if(mRectSprite != null)
+         {
+            mRectSprite.x = mFacade.camera.visibleRectangle.left - mStartLeft - 1300 * 0.5;
+            mRectSprite.y = mFacade.camera.visibleRectangle.top - mStartTop - 1300 * 0.5;
+         }
          mFramesElapsed = mFramesElapsed + 1;
          if(mFramesElapsed <= mTransitionDuration)
          {
-            mRectSprite.alpha += mOffset;
-            mRectSprite.alpha = Math.min(mRectSprite.alpha,mAlpha);
+            mCurrentAlpha += mOffset;
+            mCurrentAlpha = Math.min(mCurrentAlpha,mAlpha);
          }
          else if(mFramesElapsed >= mDuration - mTransitionDuration)
          {
-            mRectSprite.alpha -= mOffset;
-            mRectSprite.alpha = Math.max(mRectSprite.alpha,0);
+            mCurrentAlpha -= mOffset;
+            mCurrentAlpha = Math.max(mCurrentAlpha,0);
+         }
+         if(mRectSprite != null)
+         {
+            mRectSprite.alpha = mCurrentAlpha;
          }
          if(mFramesElapsed > mDuration)
          {
@@ -129,13 +196,23 @@ package Brain.Camera
       private function ResetFade() : void
       {
          mFramesElapsed = 0;
-         mFacade.sceneGraphManager.removeChild(mRectSprite);
+         mActive = false;
+         mCurrentAlpha = 0;
+         if(mRectSprite != null)
+         {
+            mFacade.sceneGraphManager.removeChild(mRectSprite);
+            mRectSprite = null;
+         }
          for each(var _loc1_:Sprite in mExcludes)
          {
-            mFacade.sceneGraphManager.addChild(_loc1_,20);
+            if(_loc1_.parent != null)
+            {
+               mFacade.sceneGraphManager.addChild(_loc1_,20);
+            }
          }
          mExcludes = null;
          mRectSprite = null;
+         mRequests = {};
          mFadeTask.destroy();
          mFadeTask = null;
       }
@@ -147,12 +224,12 @@ package Brain.Camera
       
       public function get alpha() : Number
       {
-         return mRectSprite ? mRectSprite.alpha : 0;
+         return mActive ? mCurrentAlpha : 0;
       }
       
       public function forceStop() : void
       {
-         if(mFadeTask && mRectSprite)
+         if(mFadeTask && mActive)
          {
             ResetFade();
          }

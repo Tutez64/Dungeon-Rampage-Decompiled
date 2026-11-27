@@ -4,6 +4,9 @@ package Util
    import Brain.Utils.FeatureFlags;
    import flash.display.NativeWindow;
    import flash.display.Stage;
+   import flash.events.Event;
+   import flash.events.TimerEvent;
+   import flash.utils.Timer;
    
    public class LaunchWindowOptions
    {
@@ -11,6 +14,57 @@ package Util
       public function LaunchWindowOptions()
       {
          super();
+      }
+      
+      public static function showWhenReady(stage:Stage, flags:FeatureFlags, ready:Function) : void
+      {
+         var state:String;
+         var window:NativeWindow = stage.nativeWindow;
+         var timer:Timer = new Timer(25);
+         var stable:int = 0;
+         var width:int = -1;
+         var height:int = -1;
+         var reset:Function = function(param1:Event):void
+         {
+            stable = 0;
+         };
+         var cancel:Function = function(param1:Event = null):void
+         {
+            timer.stop();
+            timer.removeEventListener("timer",poll);
+            stage.removeEventListener("resize",reset);
+            stage.removeEventListener("fullScreen",reset);
+            window.removeEventListener("close",cancel);
+         };
+         var poll:Function = function(param1:TimerEvent):void
+         {
+            if(width != stage.stageWidth || height != stage.stageHeight || state != stage.displayState)
+            {
+               width = stage.stageWidth;
+               height = stage.stageHeight;
+               state = stage.displayState;
+               stable = 0;
+            }
+            if(width > 0 && height > 0 && ++stable >= 2)
+            {
+               cancel();
+               ready();
+            }
+         };
+         stage.addEventListener("resize",reset);
+         stage.addEventListener("fullScreen",reset);
+         window.addEventListener("close",cancel);
+         timer.addEventListener("timer",poll);
+         try
+         {
+            stage.displayState = flags.getFlagValue("start-windowed") ? "normal" : "fullScreenInteractive";
+         }
+         catch(error:Error)
+         {
+            Logger.warn("Could not apply startup display mode: " + error.message);
+         }
+         window.activate();
+         timer.start();
       }
       
       public static function apply(stage:Stage, flags:FeatureFlags, arguments:Array) : void

@@ -5,6 +5,7 @@ package StateMachine.MainStateMachine
    import Facade.DBFacade;
    import Facade.Locale;
    import UI.Popup.DBUIOneButtonPopup;
+   import UI.Popup.DBUIUnescapablePopup;
    import flash.desktop.NativeApplication;
    
    public class SocketErrorState extends State
@@ -55,7 +56,7 @@ package StateMachine.MainStateMachine
          }
          else if(errorCode == 1504)
          {
-            _loc3_ = new DBUIOneButtonPopup(mDBFacade,"MAINTENANCE_POPUP",Locale.getString("SOCKET_CLOSE_61_HEADER"),errorText,Locale.getString("EXIT"),errorDialogResponse,false);
+            _loc3_ = new DBUIUnescapablePopup(mDBFacade,"MAINTENANCE_POPUP",Locale.getString("SOCKET_CLOSE_61_HEADER"),errorText,Locale.getString("EXIT"),errorDialogResponse);
          }
          else
          {

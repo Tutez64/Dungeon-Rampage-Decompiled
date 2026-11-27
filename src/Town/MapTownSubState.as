@@ -112,6 +112,7 @@ package Town
       override public function exitState() : void
       {
          super.exitState();
+         mDBFacade.playerActivityCount.dropHeldAction();
          mWorldMap.deinit();
          mDBFacade.menuNavigationController.popLayer("MAP_MENU");
          if(mWorkComponent)
