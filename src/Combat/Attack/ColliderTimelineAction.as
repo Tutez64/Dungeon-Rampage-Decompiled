@@ -28,6 +28,8 @@ package Combat.Attack
       
       protected var mHitDelayPerObject:uint;
       
+      private var mInCollisionPass:Boolean = false;
+      
       public function ColliderTimelineAction(weapon:WeaponGameObject, actorGameObject:ActorGameObject, actorView:ActorView, dbFacade:DBFacade, distributedDungeonFloor:DistributedDungeonFloor, combatResultCallback:Function, headingOffset:Vector3D, globalOffset:Vector3D, lifeTime:uint = 0, hitDelayPerObject:uint = 0)
       {
          mLifeTime = lifeTime;
@@ -43,6 +45,7 @@ package Combat.Attack
       override public function execute(timeline:ScriptTimeline) : void
       {
          super.execute(timeline);
+         releaseCollider();
          mCombatGameObject = buildCombatGameObject(mLifeTime,mHitDelayPerObject);
          perFrameUpCall(timeline);
          if(mLifeTime > 0)
@@ -51,13 +54,38 @@ package Combat.Attack
          }
       }
       
+      public function get lifeTime() : uint
+      {
+         return mLifeTime;
+      }
+      
+      override public function stop() : void
+      {
+         releaseCollider();
+      }
+      
+      public function releaseCollider() : void
+      {
+         if(mCombatGameObject == null)
+         {
+            return;
+         }
+         if(mInCollisionPass)
+         {
+            mCombatGameObject.expire();
+            return;
+         }
+         mCombatGameObject.destroy();
+         mCombatGameObject = null;
+      }
+      
       protected function buildCombatGameObject(lifetime:uint, hitDelayPerObj:uint) : CombatGameObject
       {
          Logger.error("Build Combat Game Object should be overridden.  Implement it in the sub class.");
          return null;
       }
       
-      private function returnPositionForCollision() : Vector3D
+      protected function returnPositionForCollision() : Vector3D
       {
          var _loc4_:Vector3D = mActorGameObject.getHeadingAsVector();
          var _loc3_:Number = mActorGameObject.heading;
@@ -70,19 +98,37 @@ package Combat.Attack
       
       public function perFrameUpCall(timeline:ScriptTimeline) : Boolean
       {
-         if(mCombatGameObject != null)
+         var _loc2_:CombatGameObject = mCombatGameObject;
+         if(_loc2_ == null)
          {
-            mCombatGameObject.position = returnPositionForCollision();
-            mCombatGameObject.perFrameUpCall(timeline.currentFrame);
-            if(!mCombatGameObject.isAlive())
-            {
-               mCombatGameObject.destroy();
-               mCombatGameObject = null;
-               return false;
-            }
-            return true;
+            return false;
          }
-         return false;
+         _loc2_.position = returnPositionForCollision();
+         mInCollisionPass = true;
+         try
+         {
+            _loc2_.perFrameUpCall(timeline.currentFrame);
+         }
+         finally
+         {
+            mInCollisionPass = false;
+         }
+         if(!_loc2_.isAlive())
+         {
+            _loc2_.destroy();
+            if(mCombatGameObject == _loc2_)
+            {
+               mCombatGameObject = null;
+            }
+            return mCombatGameObject != null;
+         }
+         return true;
+      }
+      
+      override public function destroy() : void
+      {
+         releaseCollider();
+         super.destroy();
       }
    }
 }

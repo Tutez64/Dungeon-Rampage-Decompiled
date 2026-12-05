@@ -23,6 +23,10 @@ package Brain.Utils
       
       private static const OVERHANG_SPACE:String = " ";
       
+      public static var steamDeckLetterSpacing:Number = 1;
+      
+      public static var onSteamDeck:Boolean = false;
+      
       private static const LOWERCASE_RATIOS:Object = {
          "Futura Bold":0.458,
          "Futura":0.458
@@ -196,6 +200,24 @@ package Brain.Utils
             _loc3_.indent = Number(textField.defaultTextFormat.indent) + textField.textWidth - _loc2_;
             textField.setTextFormat(_loc3_,0,textField.length);
          }
+      }
+      
+      public static function addSteamDeckLetterSpacing(textField:TextField) : void
+      {
+         if(textField == null || textField.embedFonts || !onSteamDeck)
+         {
+            return;
+         }
+         var _loc3_:TextFormat = textField.defaultTextFormat;
+         _loc3_.letterSpacing = steamDeckLetterSpacing;
+         textField.defaultTextFormat = _loc3_;
+         if(textField.length == 0)
+         {
+            return;
+         }
+         var _loc2_:TextFormat = new TextFormat();
+         _loc2_.letterSpacing = steamDeckLetterSpacing;
+         textField.setTextFormat(_loc2_,0,textField.length);
       }
    }
 }

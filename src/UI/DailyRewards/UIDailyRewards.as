@@ -959,7 +959,10 @@ package UI.DailyRewards
                   mDBFacade.steamAchievementsHelper.addValueToStatInt(1,"DAILY_REWARDS_REROLLED");
                   mDBFacade.steamAchievementsHelper.unlockAchievement("REROLL_DAILY_REWARD");
                }
-               mDBFacade.dbAccountInfo.parseResponse(param1[1]);
+               if(mDBFacade != null)
+               {
+                  mDBFacade.dbAccountInfo.parseResponse(param1[1]);
+               }
             }
          },function(param1:Error):void
          {

@@ -4,10 +4,8 @@ package Starling
    import Brain.AssetRepository.StarlingAssetMapper;
    import Brain.Logger.Logger;
    import Facade.DBFacade;
-   import flash.display.BitmapData;
    import flash.display.DisplayObject;
    import flash.filters.GlowFilter;
-   import flash.geom.Rectangle;
    
    public class SwfFallbackDebug
    {
@@ -25,8 +23,6 @@ package Starling
       public static const CATEGORY_DOOBER:String = "DOOBER";
       
       public static const OUTLINE_COLOR:uint = 16711897;
-      
-      private static const BITMAP_BORDER:int = 3;
       
       private static const OUTLINE:GlowFilter = new GlowFilter(16711897,1,16,16,5);
       
@@ -105,21 +101,6 @@ package Starling
             _loc2_++;
          }
          return -1;
-      }
-      
-      public static function markFallbackBitmap(facade:DBFacade, bmd:BitmapData, category:String = null) : void
-      {
-         if(bmd == null || !isEnabled(facade,category))
-         {
-            return;
-         }
-         var _loc5_:Number = bmd.width;
-         var _loc6_:Number = bmd.height;
-         var _loc4_:int = Math.min(3,Math.min(_loc5_,_loc6_) / 2);
-         bmd.fillRect(new Rectangle(0,0,_loc5_,_loc4_),0xFFFF0000 | 0xFF00D9);
-         bmd.fillRect(new Rectangle(0,_loc6_ - _loc4_,_loc5_,_loc4_),0xFFFF0000 | 0xFF00D9);
-         bmd.fillRect(new Rectangle(0,0,_loc4_,_loc6_),0xFFFF0000 | 0xFF00D9);
-         bmd.fillRect(new Rectangle(_loc5_ - _loc4_,0,_loc4_,_loc6_),0xFFFF0000 | 0xFF00D9);
       }
       
       public static function report(facade:DBFacade, category:String, assetName:String, swfPath:String, reason:String, asError:Boolean = false) : void

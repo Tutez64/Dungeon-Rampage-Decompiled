@@ -130,6 +130,12 @@ package Brain.UI
          }
       }
       
+      public function trackResized() : void
+      {
+         mHandle.setTrackSize(mBack.root.width,mBack.root.height);
+         positionHandle();
+      }
+      
       public function set backClick(b:Boolean) : void
       {
          mBackClick = b;

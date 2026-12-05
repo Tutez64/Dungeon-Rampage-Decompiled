@@ -102,7 +102,7 @@ package UI.EquipPicker
          while(_loc2_ < mHeroSlots.length)
          {
             mHeroSlots[_loc2_].clear();
-            if(_loc1_ < _loc3_.length && (!_loc3_[_loc1_].Hidden || mDBFacade.dbConfigManager.getConfigBoolean("want_hidden_heroes",false)))
+            if(_loc1_ < _loc3_.length)
             {
                mHeroSlots[_loc2_].gmHero = _loc3_[_loc1_];
             }

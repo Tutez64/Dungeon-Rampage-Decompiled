@@ -144,7 +144,7 @@ package Brain.Starling
       {
          for each(var _loc1_:StarlingLayer in mLayers)
          {
-            if(!(_loc1_.sortIndex == 36 || _loc1_.sortIndex == 64 || _loc1_.sortIndex == 34))
+            if(!(_loc1_.sortIndex == 36 || _loc1_.sortIndex == 49 || _loc1_.sortIndex == 34))
             {
                _loc1_.clean();
             }
@@ -231,7 +231,7 @@ package Brain.Starling
       
       public function get hudLayer() : StarlingLayer
       {
-         return overlayLayer(64,"hud",null,true);
+         return overlayLayer(49,"hud",null,true);
       }
       
       private function overlayLayer(sortIndex:int, name:String, sort:Function, screenSpace:Boolean) : StarlingLayer

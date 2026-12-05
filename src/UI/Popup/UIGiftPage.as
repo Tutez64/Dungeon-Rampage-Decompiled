@@ -13,9 +13,8 @@ package UI.Popup
          super(dbFacade,Locale.getString("SHOP_GIFT_PAGE_TITLE"),StoreServicesController.GIFT_OFFERS,buyCallback,closeCallback,false,false,"POPUP_GIFT");
          if(mBuyCallback == null)
          {
-            mBuyCallback = function():void
+            mBuyCallback = function(param1:String = null, param2:uint = 0):void
             {
-               close(null);
             };
          }
       }

@@ -2,11 +2,7 @@ package Actor.Buffs
 {
    import Actor.ActorGameObject;
    import Actor.ActorView;
-   import Brain.AssetRepository.AssetLoadingComponent;
-   import Brain.AssetRepository.SwfAsset;
    import Brain.Clock.GameClock;
-   import Brain.Logger.Logger;
-   import Brain.Render.MovieClipRenderController;
    import Brain.Render.Tweens.TweenHandle;
    import Brain.WorkLoop.LogicalWorkComponent;
    import DistributedObjects.DistributedDungeonFloor;
@@ -14,15 +10,13 @@ package Actor.Buffs
    import Effects.EffectView;
    import Facade.DBFacade;
    import Floor.FloorView;
+   import Starling.SwfFallbackDebug;
    import flash.display.DisplayObject;
-   import flash.display.MovieClip;
    
    public class BuffView extends FloorView
    {
       
-      private var mAssetLoadingComponent:AssetLoadingComponent;
-      
-      private var mBuff:MovieClip;
+      private static const TINT_HALF_DURATION_WITHOUT_ART:Number = 0.5;
       
       private var mParentGameObject:BuffGameObject;
       
@@ -81,8 +75,9 @@ package Actor.Buffs
          {
             if(!startManagedBuffEffect())
             {
-               mAssetLoadingComponent = new AssetLoadingComponent(mDBFacade);
-               mAssetLoadingComponent.getSwfAsset(buffGameObject.swfPath,assetLoaded);
+               SwfFallbackDebug.report(mDBFacade,"BUFF",buffGameObject.className,buffGameObject.atlasPath,"nothing drawn: no dungeon floor effect manager",false);
+               onBuffArtMissing();
+               checkForScaling();
             }
          }
          else
@@ -101,14 +96,19 @@ package Actor.Buffs
             return false;
          }
          mEffectManager = _loc1_;
-         mManagedEffectId = _loc1_.playEffect(mParentGameObject.swfPath,mParentGameObject.className,mParentGameObject.position,_loc2_,mSortLayer != "foreground",1,0,0,0,0,true,"sorted",true,1,null,null,"BUFF");
+         mManagedEffectId = _loc1_.playEffect(mParentGameObject.atlasPath,mParentGameObject.className,mParentGameObject.position,_loc2_,mSortLayer != "foreground",1,0,0,0,0,true,"sorted",true,1,null,"BUFF");
          mEffectView = _loc1_.managedEffectView(mManagedEffectId);
          if(mEffectView != null)
          {
             mEffectView.artResolvedCallback = onBuffArtResolved;
+            mEffectView.artMissingCallback = onBuffArtMissing;
             if(mEffectView.isArtLoaded)
             {
                onBuffArtResolved();
+            }
+            else if(mEffectView.isArtMissing)
+            {
+               onBuffArtMissing();
             }
          }
          checkForScaling();
@@ -124,6 +124,16 @@ package Actor.Buffs
          mTintStarted = true;
          var _loc1_:Number = mEffectView.artDurationInSeconds * 0.5;
          startTintTweens(_loc1_);
+      }
+      
+      private function onBuffArtMissing() : void
+      {
+         if(mDBFacade == null || mTintStarted || mTintColor == -1)
+         {
+            return;
+         }
+         mTintStarted = true;
+         startTintTweens(0.5);
       }
       
       private function startTintTweens(halfDuration:Number) : void
@@ -149,32 +159,6 @@ package Actor.Buffs
                parentView.applyStatusTint(tintColor,proxy.amount);
             }
          });
-      }
-      
-      private function assetLoaded(swfAsset:SwfAsset) : void
-      {
-         var _loc2_:Class = swfAsset.getClass(mParentGameObject.className);
-         if(mDBFacade == null)
-         {
-            return;
-         }
-         if(_loc2_)
-         {
-            mBuff = new _loc2_();
-            mMovieClipRenderer = new MovieClipRenderController(mDBFacade,mBuff,finishedCallback);
-            mMovieClipRenderer.play(0,true);
-            mParentView.buildBuff(mBuff,mSortLayer);
-            if(mTintColor != -1)
-            {
-               mTintStarted = true;
-               startTintTweens(mMovieClipRenderer.durationInSeconds * 0.5);
-            }
-            checkForScaling();
-         }
-         else
-         {
-            Logger.warn(mParentGameObject.className + " doesn\'t exist !");
-         }
       }
       
       private function checkForScaling() : void
@@ -240,22 +224,13 @@ package Actor.Buffs
          if(mEffectView != null)
          {
             mEffectView.artResolvedCallback = null;
+            mEffectView.artMissingCallback = null;
             mEffectView = null;
          }
          if(mEffectManager != null)
          {
             mEffectManager.endManagedEffect(mManagedEffectId);
             mEffectManager = null;
-         }
-         if(mAssetLoadingComponent != null)
-         {
-            mAssetLoadingComponent.destroy();
-            mAssetLoadingComponent = null;
-         }
-         if(mMovieClipRenderer)
-         {
-            mMovieClipRenderer.destroy();
-            mMovieClipRenderer = null;
          }
          if(mTween != null)
          {
@@ -291,23 +266,11 @@ package Actor.Buffs
             mLogicalWorkComponent.destroy();
             mLogicalWorkComponent = null;
          }
-         if(mParentView != null)
-         {
-            mParentView.destroyBuff(mBuff);
-         }
          super.destroy();
-      }
-      
-      public function finishedCallback() : void
-      {
       }
       
       private function get fadeTarget() : DisplayObject
       {
-         if(mBuff != null)
-         {
-            return mBuff;
-         }
          return mEffectView != null ? mEffectView.root : null;
       }
       

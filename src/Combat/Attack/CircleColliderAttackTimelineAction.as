@@ -87,7 +87,6 @@ package Combat.Attack
       {
          mWeapon = null;
          mDistributedDungeonFloor = null;
-         mCombatGameObject.destroy();
          super.destroy();
       }
    }

@@ -64,6 +64,8 @@ package StateMachine.MainStateMachine
       
       private static const TUTORIAL_SWF:String = "Resources/Art2D/UI/db_UI_screens.swf";
       
+      private static const DOOBERS_SWF:String = "Resources/Art2D/UI/db_UI_doobers.swf";
+      
       private static const CARD_SCALE:Number = 1;
       
       private static const LOOT_CARD_SCALE:Number = 1.1764705882352942;
@@ -411,7 +413,7 @@ package StateMachine.MainStateMachine
       private function getAttackGlyphFilePaths() : Array
       {
          var _loc1_:Array = [];
-         if(!mDBFacade.steamInputManager.isSteamInputReady)
+         if(!mDBFacade.steamInputManager.wantsControllerPrompts)
          {
             return _loc1_;
          }
@@ -803,7 +805,7 @@ package StateMachine.MainStateMachine
             mLootSharingPopup.check.visible = false;
             mLootSharingCloseButton = new UIButton(mDBFacade,mLootSharingPopup.close);
             mLootSharingCloseButton.releaseCallback = finishLootSharingTutorial;
-            mAssetLoadingComponent.getSwfAsset(DBFacade.buildFullDownloadPath("Resources/Art2D/Doobers/db_items_doobers.swf"),function(param1:SwfAsset):void
+            mAssetLoadingComponent.getSwfAsset(DBFacade.buildFullDownloadPath("Resources/Art2D/UI/db_UI_doobers.swf"),function(param1:SwfAsset):void
             {
                var xpStar:MovieClip;
                var dbStar:MovieClip;
@@ -875,6 +877,10 @@ package StateMachine.MainStateMachine
          }
          mAssetLoadingComponent.getSwfAsset(DBFacade.buildFullDownloadPath("Resources/Art2D/UI/db_UI_screens.swf"),function(param1:SwfAsset):void
          {
+            var destXCaseRight:Number;
+            var destXCaseLeft:Number;
+            var destX:Number;
+            var destY:Number;
             var swfAsset:SwfAsset = param1;
             var popupClass:Class = swfAsset.getClass(className);
             if(popupClass == null)
@@ -890,38 +896,30 @@ package StateMachine.MainStateMachine
                mLogicalWorkComponent.clear();
                finishSuperWeakTutorial(className,isRight);
             };
-            mAssetLoadingComponent.getSwfAsset(DBFacade.buildFullDownloadPath("Resources/Art2D/Doobers/db_items_doobers.swf"),function(param1:SwfAsset):void
+            mSceneGraphComponent.addChild(mSuperWeakPopup,105);
+            destXCaseRight = mDBFacade.viewWidth - mSuperWeakPopup.width / 1.6;
+            destXCaseLeft = mSuperWeakPopup.width / 3;
+            destX = isRight ? destXCaseRight : destXCaseLeft;
+            destY = mDBFacade.viewHeight * 0.5;
+            mSuperWeakPopup.x = destX;
+            mSuperWeakPopup.y = destY;
+            mDBFacade.mTween.createTimeline({
+               "tweens":[mDBFacade.mTween.tweenMaxTo(mSuperWeakPopup,0.3333333333333333,{
+                  "x":destX + 20,
+                  "y":destY
+               }),mDBFacade.mTween.tweenMaxTo(mSuperWeakPopup,0.08333333333333333,{
+                  "x":destX,
+                  "y":destY
+               })],
+               "align":"sequence"
+            });
+            mLogicalWorkComponent.clear();
+            mLogicalWorkComponent.doLater(5,function(param1:GameClock):void
             {
-               var destXCaseRight:Number;
-               var destXCaseLeft:Number;
-               var destX:Number;
-               var destY:Number;
-               var swfAsset2:SwfAsset = param1;
-               mSceneGraphComponent.addChild(mSuperWeakPopup,105);
-               destXCaseRight = mDBFacade.viewWidth - mSuperWeakPopup.width / 1.6;
-               destXCaseLeft = mSuperWeakPopup.width / 3;
-               destX = isRight ? destXCaseRight : destXCaseLeft;
-               destY = mDBFacade.viewHeight * 0.5;
-               mSuperWeakPopup.x = destX;
-               mSuperWeakPopup.y = destY;
-               mDBFacade.mTween.createTimeline({
-                  "tweens":[mDBFacade.mTween.tweenMaxTo(mSuperWeakPopup,0.3333333333333333,{
-                     "x":destX + 20,
-                     "y":destY
-                  }),mDBFacade.mTween.tweenMaxTo(mSuperWeakPopup,0.08333333333333333,{
-                     "x":destX,
-                     "y":destY
-                  })],
-                  "align":"sequence"
-               });
-               mLogicalWorkComponent.clear();
-               mLogicalWorkComponent.doLater(5,function(param1:GameClock):void
+               if(!mSuperWeakTutorialDone)
                {
-                  if(!mSuperWeakTutorialDone)
-                  {
-                     finishSuperWeakTutorial(className,isRight);
-                  }
-               });
+                  finishSuperWeakTutorial(className,isRight);
+               }
             });
          });
       }
@@ -1320,7 +1318,7 @@ package StateMachine.MainStateMachine
             mBusterPopup = new _loc3_();
             Locale.setText(mBusterPopup.title,"TUTORIAL_BUSTER_TITLE");
             mBusterPopup.check.visible = false;
-            showControllerPrompts(mBusterPopup,mDBFacade.steamInputManager.isSteamInputReady ? [mDBFacade.steamInputManager.getGlyphFilePathForAction("use_dungeon_buster")] : [],56,false);
+            showControllerPrompts(mBusterPopup,mDBFacade.steamInputManager.wantsControllerPrompts ? [mDBFacade.steamInputManager.getGlyphFilePathForAction("use_dungeon_buster")] : [],56,false);
             mBusterCloseButton = new UIButton(mDBFacade,mBusterPopup.close);
             mBusterCloseButton.releaseCallback = finishBusterTutorial;
             mSceneGraphComponent.addChild(mBusterPopup,105);

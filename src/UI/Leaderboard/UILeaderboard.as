@@ -418,7 +418,7 @@ package UI.Leaderboard
          mDBFacade.menuNavigationController.setFocusedUiObject(_loc4_);
          if(Boolean(_loc4_.navigationSelectedInteraction))
          {
-            _loc4_.navigationSelectedInteraction();
+            (_loc4_.navigationSelectedInteraction as Function)();
          }
       }
       

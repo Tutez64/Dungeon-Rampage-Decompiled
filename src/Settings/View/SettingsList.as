@@ -3,6 +3,7 @@ package Settings.View
    import Brain.AssetRepository.SwfAsset;
    import Brain.Logger.Logger;
    import Brain.UI.UIButton;
+   import Brain.UI.UIObject;
    import Brain.UI.UIScrollPane;
    import Brain.UI.UISlider;
    import Facade.DBFacade;
@@ -48,6 +49,8 @@ package Settings.View
       
       private var mScrollable:Boolean = false;
       
+      private var mExitTarget:UIObject;
+      
       public function SettingsList(dbFacade:DBFacade, popupClip:MovieClip, swfAsset:SwfAsset, model:SettingsModel)
       {
          super();
@@ -73,6 +76,12 @@ package Settings.View
       public function get lastRow() : SettingRow
       {
          return mRows.length > 0 ? mRows[mRows.length - 1] : null;
+      }
+      
+      public function set exitTarget(target:UIObject) : void
+      {
+         mExitTarget = target;
+         linkLeftNavigation();
       }
       
       public function showCategory(category:String) : void
@@ -164,6 +173,7 @@ package Settings.View
             mScrollPane = null;
          }
          mRows = null;
+         mExitTarget = null;
          mModel = null;
          mSwfAsset = null;
          mPopupClip = null;
@@ -266,10 +276,27 @@ package Settings.View
             mRows[_loc1_].isAbove(mRows[_loc1_ + 1]);
             _loc1_++;
          }
+         if(mRows.length > 1)
+         {
+            lastRow.isAbove(firstRow);
+         }
          for each(var _loc2_:SettingRow in mRows)
          {
-            _loc2_.leftNavigationAdditionalInteraction = _loc2_.nudgeDown;
             _loc2_.rightNavigationAdditionalInteraction = _loc2_.nudgeUp;
+         }
+         linkLeftNavigation();
+      }
+      
+      private function linkLeftNavigation() : void
+      {
+         for each(var _loc1_:SettingRow in mRows)
+         {
+            _loc1_.clearLeftNavigation();
+            _loc1_.leftNavigationAdditionalInteraction = _loc1_.nudgeDown;
+            if(mExitTarget != null && _loc1_.leftLeavesPanel)
+            {
+               _loc1_.leftNavigation = mExitTarget;
+            }
          }
       }
       
@@ -314,6 +341,7 @@ package Settings.View
          {
             _loc2_.refreshFromModel();
          }
+         linkLeftNavigation();
       }
    }
 }

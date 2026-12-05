@@ -262,6 +262,11 @@ package UI.Inventory.Chests
          return mChestCardOpenButtonDS;
       }
       
+      public function get unlockButton() : UIButton
+      {
+         return mChestInfo != null && mChestInfo.isFromDungeonSummary() ? mChestCardOpenButtonDS : mChestCardOpenButton;
+      }
+      
       public function get dungeonSummaryKeepButton() : UIButton
       {
          return mChestCardKeepButtonDS;

@@ -86,7 +86,7 @@ package UI.EquipPicker
          mEquipElements.push(new ConsumableEquipElement(mDBFacade,mDBFacade.keyBindings.displayNameFor("useConsumable2"),mRoot.UI_potion.equip_slot_1,weaponTooltipClass,unequipPotion,handleItemDrop,1,equippedPotionClicked,equipResponseFinishedCallback,allowEquipmentSwapping));
          mEventComponent.addListener("OnSteamInputGlyphsChanged",onSteamInputGlyphsChanged);
          mEventComponent.addListener("ControllerConnectionChangedEvent",onControllerConnectionChanged);
-         if(mDBFacade.steamInputManager.isSteamInputReady)
+         if(mDBFacade.steamInputManager.wantsControllerPrompts)
          {
             initControllerIcons();
          }
@@ -204,7 +204,7 @@ package UI.EquipPicker
          while(_loc2_ < mHeroSlots.length)
          {
             mHeroSlots[_loc2_].clear();
-            if(_loc1_ < _loc3_.length && (!_loc3_[_loc1_].Hidden || mDBFacade.dbConfigManager.getConfigBoolean("want_hidden_heroes",false)))
+            if(_loc1_ < _loc3_.length)
             {
                mHeroSlots[_loc2_].gmHero = _loc3_[_loc1_];
             }
@@ -295,7 +295,7 @@ package UI.EquipPicker
       
       private function onSteamInputGlyphsChanged(event:Event) : void
       {
-         if(mDBFacade.steamInputManager.isSteamInputReady)
+         if(mDBFacade.steamInputManager.wantsControllerPrompts)
          {
             initControllerIcons();
          }
@@ -304,7 +304,7 @@ package UI.EquipPicker
       private function onControllerConnectionChanged(event:Event) : void
       {
          hideAndUnloadControllerIcons();
-         if(mDBFacade.steamInputManager.isSteamInputReady)
+         if(mDBFacade.steamInputManager.wantsControllerPrompts)
          {
             initControllerIcons();
          }

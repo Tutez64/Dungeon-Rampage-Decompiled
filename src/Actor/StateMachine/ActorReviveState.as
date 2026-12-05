@@ -69,6 +69,8 @@ package Actor.StateMachine
       
       private static const HUD_MENU_INDEX_OPTIONS:uint = 1;
       
+      private static const REVIVE_PROMPT_SWF:String = "Resources/Art2D/UI/db_UI_revive_prompt.swf";
+      
       private static const CONTROLLER_ICON_POSITION_FOR_REVIVE:Vector3D = new Vector3D(15,26);
       
       private static const CONTROLLER_GLYPH_SCALE_REVIVE:Point = new Point(20,20);
@@ -179,7 +181,7 @@ package Actor.StateMachine
       
       public function refreshHudControllerIcons() : void
       {
-         if(!mDBFacade.steamInputManager.isSteamInputReady || !mDBFacade.hud)
+         if(!mDBFacade.steamInputManager.wantsControllerPrompts || !mDBFacade.hud)
          {
             return;
          }
@@ -330,7 +332,7 @@ package Actor.StateMachine
             mActorView.playAnim("getUp",0,false,false);
             mActorGameObject.holdOneShotUntilMoving(mActorView.getAnimDurationInSeconds("getUp"));
          }
-         mActorGameObject.playEffectAtActor("Resources/Art2D/FX/db_fx_library.swf","db_fx_revive",1,"foreground");
+         mActorGameObject.playEffectAtActor("Resources/Art2D/FX/db_fx_library","db_fx_revive",1,"foreground");
          mActorView.reviveHighlight();
          mLogicalWorkComponent.doLater(0.1,removeHighlight);
          mDBFacade.regainFocus();
@@ -356,7 +358,7 @@ package Actor.StateMachine
             mKeyBoardInputWanted = true;
             if(!mKeyBoardInput)
             {
-               mAssetLoadingComponent.getSwfAsset(DBFacade.buildFullDownloadPath("Resources/Art2D/FX/db_fx_library.swf"),function(param1:SwfAsset):void
+               mAssetLoadingComponent.getSwfAsset(DBFacade.buildFullDownloadPath("Resources/Art2D/UI/db_UI_revive_prompt.swf"),function(param1:SwfAsset):void
                {
                   var _loc2_:Class = param1.getClass("db_fx_revive_spacebar");
                   mKeyBoardInput = new _loc2_();
@@ -1279,7 +1281,7 @@ package Actor.StateMachine
          logMetrics("ButtonClick",metricsObject);
          popForfeitConfirmLayer();
          Logger.debug("ActorReviveState -- Starting Clean Shutdown");
-         mLogicalWorkComponent.doLater(5,function():void
+         mLogicalWorkComponent.doLater(5,function(param1:GameClock):void
          {
             mDBFacade.mainStateMachine.enterReloadTownState();
          });

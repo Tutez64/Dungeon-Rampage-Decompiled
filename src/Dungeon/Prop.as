@@ -8,7 +8,6 @@ package Dungeon
    import GameMasterDictionary.GMProp;
    import Starling.StarlingView;
    import Starling.StarlingViewFactory;
-   import flash.display.MovieClip;
    import flash.geom.Vector3D;
    import starling.extensions.animate.Animation;
    import starling.textures.Texture;
@@ -94,7 +93,7 @@ package Dungeon
       override public function set distributedDungeonFloor(value:DistributedDungeonFloor) : void
       {
          super.distributedDungeonFloor = value;
-         this.distributedDungeonFloor.dungeonFloorFactory.tileFactory.propFactory.createProp(this.constant,assetLoaded,textureLoaded,animationLoaded);
+         this.distributedDungeonFloor.dungeonFloorFactory.tileFactory.propFactory.createProp(this.constant,artMissing,textureLoaded,animationLoaded);
       }
       
       override protected function updateTile() : void
@@ -137,26 +136,11 @@ package Dungeon
          this.createNavCollisions(this.constant);
       }
       
-      protected function assetLoaded(propMovieClip:MovieClip) : void
+      protected function artMissing() : void
       {
          if(!checkValidCallback())
          {
             return;
-         }
-         mPropView.body = propMovieClip;
-         mPropView.root.name = "PropView_" + this.constant + "_" + this.id;
-         if(propMovieClip.totalFrames == 1 && !mDBFacade.featureFlags.getFlagValue("want-zoom"))
-         {
-            mPropView.root.cacheAsBitmap = true;
-         }
-         if(!mTile.isOnStage)
-         {
-            this.view.addToStage();
-         }
-         mTile.expandBounds(this);
-         if(!mTile.isOnStage)
-         {
-            this.view.removeFromStage();
          }
          this.createNavCollisions(this.constant);
       }

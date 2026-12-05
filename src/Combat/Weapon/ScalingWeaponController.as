@@ -14,8 +14,6 @@ package Combat.Weapon
    public class ScalingWeaponController extends WeaponController
    {
       
-      public static const SCALING_EFFECT_SWF:String = "Resources/Art2D/FX/db_fx_library.swf";
-      
       private var mPowerMultiplier:Number = 1;
       
       private var mProjectileMinMultiplier:uint = 1;

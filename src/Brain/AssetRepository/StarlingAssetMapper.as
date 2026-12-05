@@ -119,15 +119,37 @@ package Brain.AssetRepository
          return _loc4_;
       }
       
-      public static function getActorAtlasKeyFromPath(assetClassPath:String) : String
+      public static function isSwfPath(path:String) : Boolean
       {
-         if(assetClassPath == null || !assetClassPath.match(/\.swf$/i))
+         return path != null && path.search(/\.swf$/i) != -1;
+      }
+      
+      public static function hasNoSwf(path:String) : Boolean
+      {
+         return path != null && (!isSwfPath(path) || isArt3DPath(path));
+      }
+      
+      public static function getAtlasFolderPath(assetPath:String) : String
+      {
+         if(assetPath == null)
          {
             return null;
          }
-         var _loc2_:int = assetClassPath.lastIndexOf("/") + 1;
-         var _loc3_:int = assetClassPath.lastIndexOf(".");
-         return assetClassPath.substring(_loc2_,_loc3_);
+         if(isSwfPath(assetPath))
+         {
+            return assetPath.substring(0,assetPath.length - ".swf".length);
+         }
+         return assetPath.replace(/[\/\\]+$/,"");
+      }
+      
+      public static function getActorAtlasKeyFromPath(assetClassPath:String) : String
+      {
+         if(assetClassPath == null || assetClassPath == "")
+         {
+            return null;
+         }
+         var _loc2_:String = getAtlasFolderPath(assetClassPath);
+         return _loc2_.substring(_loc2_.search(/[^\/\\]*$/));
       }
       
       public static function isArt3DPath(path:String) : Boolean
@@ -142,40 +164,39 @@ package Brain.AssetRepository
       
       public static function getActorAtlasFile(assetClassPath:String, allowMultiClipFolder:Boolean = false) : File
       {
-         var _loc5_:Array = null;
-         var _loc8_:String = getActorAtlasKeyFromPath(assetClassPath);
-         if(_loc8_ == null)
+         var _loc4_:Array = null;
+         var _loc7_:String = getActorAtlasKeyFromPath(assetClassPath);
+         if(_loc7_ == null)
          {
             return null;
          }
-         var _loc7_:String = assetClassPath + "|" + allowMultiClipFolder;
-         if(mActorAtlasFilePathCache.hasOwnProperty(_loc7_))
+         var _loc6_:String = assetClassPath + "|" + allowMultiClipFolder;
+         if(mActorAtlasFilePathCache.hasOwnProperty(_loc6_))
          {
-            return mActorAtlasFilePathCache[_loc7_];
+            return mActorAtlasFilePathCache[_loc6_];
          }
-         var _loc3_:String = assetClassPath.substring(0,assetClassPath.lastIndexOf("."));
-         var _loc6_:File = AssetLoader.resolveFile(_loc3_);
-         if(_loc6_.exists && Boolean(_loc6_.isDirectory))
+         var _loc5_:File = AssetLoader.resolveFile(getAtlasFolderPath(assetClassPath));
+         if(_loc5_.exists && Boolean(_loc5_.isDirectory))
          {
-            if(_loc6_.resolvePath("Animation.json").exists)
+            if(_loc5_.resolvePath("Animation.json").exists)
             {
-               mActorAtlasFilePathCache[_loc7_] = _loc6_;
-               return _loc6_;
+               mActorAtlasFilePathCache[_loc6_] = _loc5_;
+               return _loc5_;
             }
-            if(allowMultiClipFolder && !isMappedLibraryFolder(_loc6_))
+            if(allowMultiClipFolder && !isMappedLibraryFolder(_loc5_))
             {
-               _loc5_ = _loc6_.getDirectoryListing();
-               for each(var _loc4_:File in _loc5_)
+               _loc4_ = _loc5_.getDirectoryListing();
+               for each(var _loc3_:File in _loc4_)
                {
-                  if(_loc4_.isDirectory && Boolean(_loc4_.resolvePath("Animation.json").exists))
+                  if(_loc3_.isDirectory && Boolean(_loc3_.resolvePath("Animation.json").exists))
                   {
-                     mActorAtlasFilePathCache[_loc7_] = _loc6_;
-                     return _loc6_;
+                     mActorAtlasFilePathCache[_loc6_] = _loc5_;
+                     return _loc5_;
                   }
                }
             }
          }
-         mActorAtlasFilePathCache[_loc7_] = null;
+         mActorAtlasFilePathCache[_loc6_] = null;
          return null;
       }
       

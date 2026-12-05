@@ -31,9 +31,9 @@ package Facade
    public class TrickleCacheLoader
    {
       
-      private static const STARLING_LIBRARY_SWFS:Vector.<String> = new <String>["Resources/Art2D/Doobers/db_items_doobers.swf","Resources/Art2D/projectiles/db_projectiles_library.swf"];
+      private static const STARLING_LIBRARY_SWFS:Vector.<String> = new <String>["Resources/Art2D/Doobers/db_items_doobers","Resources/Art2D/projectiles/db_projectiles_library"];
       
-      private static const STARLING_COMMON_SWFS:Vector.<String> = new <String>["Resources/Art2D/Environments/shared/props/db_prop_shared_library.swf","Resources/Art2D/Doobers/db_items_doobers.swf","Resources/Art2D/projectiles/db_projectiles_library.swf","Resources/Art2D/FX/db_fx_library.swf"];
+      private static const STARLING_COMMON_SWFS:Vector.<String> = new <String>["Resources/Art2D/Environments/shared/props/db_prop_shared_library","Resources/Art2D/Doobers/db_items_doobers","Resources/Art2D/projectiles/db_projectiles_library","Resources/Art2D/FX/db_fx_library"];
       
       public function TrickleCacheLoader()
       {
@@ -128,13 +128,13 @@ package Facade
                _loc10_[_loc8_] = 4;
             }
          }
-         if(gmSkin != null && gmSkin.SwfFilepath && gmSkin.SwfFilepath != "null")
+         if(gmSkin != null && gmSkin.AtlasPath)
          {
-            _loc12_ = DBFacade.buildFullDownloadPath(gmSkin.SwfFilepath);
+            _loc12_ = StarlingAssetMapper.getAtlasFolderPath(DBFacade.buildFullDownloadPath(gmSkin.AtlasPath));
             _loc10_[_loc12_] = 0;
             for each(var _loc9_:String in weaponModels)
             {
-               _loc10_[WeaponRenderer.weaponSwfFilePath(_loc12_,_loc9_)] = 1;
+               _loc10_[WeaponRenderer.weaponAssetPath(_loc12_,_loc9_)] = 1;
             }
          }
          return _loc10_;
@@ -217,14 +217,15 @@ package Facade
          var paths:Vector.<String> = new Vector.<String>();
          var add:Function = function(param1:String):void
          {
-            if(param1 && paths.indexOf(param1) == -1 && StarlingAssetMapper.getActorAtlasFile(param1) != null)
+            var _loc2_:String = StarlingAssetMapper.getAtlasFolderPath(param1);
+            if(_loc2_ && paths.indexOf(_loc2_) == -1 && StarlingAssetMapper.getActorAtlasFile(_loc2_) != null)
             {
-               paths.push(param1);
+               paths.push(_loc2_);
             }
          };
          var addActor:Function = function(param1:String, param2:Vector.<String>):void
          {
-            if(!param1 || param1 == "null")
+            if(!param1)
             {
                return;
             }
@@ -232,22 +233,28 @@ package Facade
             add(_loc3_);
             for each(var _loc4_:String in param2)
             {
-               add(WeaponRenderer.weaponSwfFilePath(_loc3_,_loc4_));
+               add(WeaponRenderer.weaponAssetPath(_loc3_,_loc4_));
             }
          };
+         var attacksAdded:Object = {};
          var addAttack:Function = function(param1:GMAttack):void
          {
             var _loc4_:GMProjectile = null;
-            if(param1 == null)
+            if(param1 == null || attacksAdded[param1.Constant])
             {
                return;
+            }
+            attacksAdded[param1.Constant] = true;
+            if(param1.AttackOnHit)
+            {
+               addAttack(gameMaster.attackByConstant.itemFor(param1.AttackOnHit));
             }
             if(param1.Projectile)
             {
                _loc4_ = gameMaster.projectileByConstant.itemFor(param1.Projectile);
-               if(_loc4_ != null && _loc4_.SwfFilepath)
+               if(_loc4_ != null && _loc4_.AtlasPath)
                {
-                  add(DBFacade.buildFullDownloadPath(_loc4_.SwfFilepath));
+                  add(DBFacade.buildFullDownloadPath(_loc4_.AtlasPath));
                }
             }
             var _loc2_:Object = timelineJson != null ? timelineJson(param1.AttackTimeline) : null;
@@ -268,6 +275,10 @@ package Facade
                      if((_loc3_.type == "effect" || _loc3_.type == "attackEffect") && _loc3_.path && _loc3_.name)
                      {
                         add(DBFacade.buildFullDownloadPath(_loc3_.path));
+                     }
+                     if(_loc3_.type == "queueAttack" && _loc3_.attackName)
+                     {
+                        addAttack(gameMaster.attackByConstant.itemFor(_loc3_.attackName));
                      }
                   }
                }
@@ -311,7 +322,7 @@ package Facade
                   _loc4_.push(_loc2_.WeaponAestheticList[0].ModelName);
                }
             }
-            addActor(param1.SwfFilepath,_loc4_);
+            addActor(param1.AtlasPath,_loc4_);
             for each(_loc3_ in [param1.Weapon1,param1.Weapon2,param1.Weapon3,param1.Weapon4,param1.Weapon5])
             {
                addWeaponAttacks(_loc3_ ? gameMaster.weaponItemByConstant.itemFor(_loc3_) : null);
@@ -319,14 +330,14 @@ package Facade
          };
          if(gmSkin != null)
          {
-            addActor(gmSkin.SwfFilepath,weaponModels);
+            addActor(gmSkin.AtlasPath,weaponModels);
             gmHero = gameMaster.getHeroByConstant(gmSkin.ForHero);
             if(gmHero != null && gmHero.Id == DBGlobal.GHOST_SAMURAI_TYPE_ID && !gameMaster.isSkinTypeADefaultSkin(gmSkin.Id))
             {
                defaultSkin = gameMaster.getSkinByConstant(gmHero.DefaultSkin);
                if(defaultSkin != null)
                {
-                  addActor(defaultSkin.SwfFilepath,new Vector.<String>());
+                  addActor(defaultSkin.AtlasPath,new Vector.<String>());
                }
             }
          }
@@ -371,9 +382,9 @@ package Facade
          for each(var _loc9_:uint in cacheNpc)
          {
             _loc4_ = dbFacade.gameMaster.npcById.itemFor(_loc9_);
-            if(!(_loc4_ == null || !_loc4_.SwfFilepath || _loc4_.SwfFilepath == "null"))
+            if(!(_loc4_ == null || !_loc4_.AtlasPath))
             {
-               _loc6_ = DBFacade.buildFullDownloadPath(_loc4_.SwfFilepath);
+               _loc6_ = DBFacade.buildFullDownloadPath(_loc4_.AtlasPath);
                if(StarlingAssetMapper.isPropLibraryPath(_loc6_))
                {
                   _loc11_ = StarlingAssetMapper.getBiomeKeyFromPath(_loc6_);
@@ -462,9 +473,9 @@ package Facade
          for each(var _loc6_:uint in cacheNpc)
          {
             _loc3_ = dbFacade.gameMaster.npcById.itemFor(_loc6_);
-            if(!(_loc3_ == null || !_loc3_.IsBoss || !_loc3_.SwfFilepath || _loc3_.SwfFilepath == "null"))
+            if(!(_loc3_ == null || !_loc3_.IsBoss || !_loc3_.AtlasPath))
             {
-               _loc4_ = DBFacade.buildFullDownloadPath(_loc3_.SwfFilepath);
+               _loc4_ = DBFacade.buildFullDownloadPath(_loc3_.AtlasPath);
                _loc5_ = StarlingAssetMapper.getActorAtlasFile(_loc4_,true);
                if(_loc5_ != null)
                {

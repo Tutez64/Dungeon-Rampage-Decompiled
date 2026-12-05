@@ -72,7 +72,7 @@ package Actor.Player.Input
             else
             {
                mClickedLocation = getMouseWorldLocation();
-               mHeroGameObjectOwner.distributedDungeonFloor.effectManager.playEffect(DBFacade.buildFullDownloadPath("Resources/Art2D/FX/db_fx_library.swf"),"UI_pointer_click",mClickedLocation);
+               mHeroGameObjectOwner.distributedDungeonFloor.effectManager.playEffect(DBFacade.buildFullDownloadPath("Resources/Art2D/FX/db_fx_library"),"UI_pointer_click",mClickedLocation);
             }
          }
          if(mMouseUpThisFrame)

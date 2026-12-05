@@ -6,6 +6,7 @@ package Combat.Attack
    import DistributedObjects.DistributedDungeonFloor;
    import Effects.EffectIconInsert;
    import Facade.DBFacade;
+   import GameMasterDictionary.GMSkinVisualOverride;
    import GameMasterDictionary.GMWeaponAesthetic;
    import flash.geom.Vector3D;
    
@@ -45,7 +46,7 @@ package Combat.Attack
       override public function execute(timeline:ScriptTimeline) : void
       {
          var _loc5_:GMWeaponAesthetic = null;
-         var _loc8_:uint = 0;
+         var _loc11_:uint = 0;
          if(mPlayAtTarget && timeline.targetActor == null)
          {
             return;
@@ -54,24 +55,24 @@ package Combat.Attack
          {
             mPlayRate = timeline.playSpeed;
          }
-         var _loc3_:ActorGameObject = null;
+         var _loc4_:ActorGameObject = null;
          if(mParentToActor)
          {
-            _loc3_ = mActorGameObject;
+            _loc4_ = mActorGameObject;
          }
-         var _loc4_:Vector3D = calculatePositionBasedOnOffsets(timeline.targetActor);
-         var _loc11_:String = mEffectName.substring();
-         var _loc7_:Number = mActorGameObject.heading;
+         var _loc8_:Vector3D = calculatePositionBasedOnOffsets(timeline.targetActor);
+         var _loc13_:String = mEffectName.substring();
+         var _loc10_:Number = mActorGameObject.heading;
          var _loc2_:Number = 0;
-         var _loc10_:Number = 0;
+         var _loc12_:Number = 0;
          if(mAutoAdjustHeading)
          {
-            _loc2_ = _loc7_;
+            _loc2_ = _loc10_;
          }
          var _loc6_:Object = {};
          if(mInvertAngles)
          {
-            _loc7_ += 180;
+            _loc10_ += 180;
          }
          if(mEffectName.indexOf("_angle") >= 0)
          {
@@ -81,32 +82,41 @@ package Combat.Attack
             }
             if(_loc5_ && _loc5_.SwordTrailOverride)
             {
-               _loc11_ = _loc11_.replace("db_fx_attack",_loc5_.SwordTrailOverride);
+               _loc13_ = _loc13_.replace("db_fx_attack",_loc5_.SwordTrailOverride);
             }
-            _loc6_ = convertAngleForEffectName(_loc7_);
-            _loc11_ += _loc6_.string;
-            if(_loc11_.indexOf("swing_angle") >= 0)
+            _loc6_ = convertAngleForEffectName(_loc10_);
+            _loc13_ += _loc6_.string;
+            if(_loc13_.indexOf("swing_angle") >= 0)
             {
                if(mActorGameObject.actorView.currentAnim == "attack_swingRight")
                {
-                  _loc11_ += "_right";
+                  _loc13_ += "_right";
                }
                else
                {
-                  _loc11_ += "_left";
+                  _loc13_ += "_left";
                }
             }
          }
          if(_loc6_.flip)
          {
-            _loc10_ = 180;
+            _loc12_ = 180;
          }
-         _loc11_ = mDBFacade.customSkinVisualsOverrideHandler.customSkinBusterVisualOverrider(_loc11_,mActorGameObject);
-         var _loc9_:EffectIconInsert = mDoIconInsert ? new EffectIconInsert(mInsertIconPath,mInsertIconName,mInsertParentName) : null;
-         _loc8_ = mActorGameObject.distributedDungeonFloor.effectManager.playEffect(DBFacade.buildFullDownloadPath(mEffectPath),_loc11_,_loc4_,_loc3_,mBehindAvatar,mScale,0,0,_loc10_,_loc2_,mLoop,mLayer,mManaged,mPlayRate,mDoIconInsert ? assetLoadedCallback(this) : null,_loc9_);
+         var _loc9_:String = mEffectPath;
+         var _loc3_:GMSkinVisualOverride = mActorGameObject.gmSkin ? mActorGameObject.gmSkin.visualOverride(GMSkinVisualOverride.CHANNEL_EFFECT,_loc13_) : null;
+         if(_loc3_)
+         {
+            _loc13_ = _loc3_.To;
+            if(_loc3_.hasAtlasPath())
+            {
+               _loc9_ = _loc3_.ToAtlasPath;
+            }
+         }
+         var _loc7_:EffectIconInsert = mDoIconInsert ? new EffectIconInsert(mInsertIconPath,mInsertIconName,mInsertParentName) : null;
+         _loc11_ = mActorGameObject.distributedDungeonFloor.effectManager.playEffect(DBFacade.buildFullDownloadPath(_loc9_),_loc13_,_loc8_,_loc4_,mBehindAvatar,mScale,0,0,_loc12_,_loc2_,mLoop,mLayer,mManaged,mPlayRate,_loc7_);
          if(mManaged)
          {
-            timeline.mManagedEffects.add(_loc8_);
+            timeline.mManagedEffects.add(_loc11_);
          }
       }
       

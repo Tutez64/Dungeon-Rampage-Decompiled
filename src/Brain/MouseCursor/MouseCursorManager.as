@@ -40,6 +40,8 @@ package Brain.MouseCursor
       
       private var mCursorHidden:Boolean;
       
+      private var mHiddenUntilMouseInput:Boolean;
+      
       public function MouseCursorManager(facade:Facade)
       {
          super();
@@ -53,10 +55,10 @@ package Brain.MouseCursor
          mDefaultCursor = "auto";
          mNextKey = 1;
          EventListeners.add(mFacade.stageRef,"mouseOver",onStageMouseOver,true);
-         EventListeners.add(mFacade.stageRef,"mouseMove",onMouseKeyboardInput,true);
-         EventListeners.add(mFacade.stageRef,"mouseDown",onMouseKeyboardInput,true);
-         EventListeners.add(mFacade.stageRef,"mouseWheel",onMouseKeyboardInput,true);
-         EventListeners.add(mFacade.stageRef,"keyDown",onMouseKeyboardInput,true);
+         EventListeners.add(mFacade.stageRef,"mouseMove",onMouseInput,true);
+         EventListeners.add(mFacade.stageRef,"mouseDown",onMouseInput,true);
+         EventListeners.add(mFacade.stageRef,"mouseWheel",onMouseInput,true);
+         EventListeners.add(mFacade.stageRef,"keyDown",onKeyboardInput,true);
          refresh();
       }
       
@@ -78,8 +80,9 @@ package Brain.MouseCursor
          return Math.max(0,Math.min(32 - 1,Math.round(value)));
       }
       
-      public function hideMouseCursor() : void
+      public function hideMouseCursor(untilMouseInput:Boolean = false) : void
       {
+         mHiddenUntilMouseInput = untilMouseInput;
          if(mCursorHidden)
          {
             return;
@@ -89,13 +92,27 @@ package Brain.MouseCursor
          mFacade.stageRef.mouseChildren = false;
       }
       
-      private function onMouseKeyboardInput(event:Event) : void
+      private function onMouseInput(event:Event) : void
+      {
+         showMouseCursor();
+      }
+      
+      private function onKeyboardInput(event:Event) : void
+      {
+         if(!mHiddenUntilMouseInput)
+         {
+            showMouseCursor();
+         }
+      }
+      
+      private function showMouseCursor() : void
       {
          if(!mCursorHidden)
          {
             return;
          }
          mCursorHidden = false;
+         mHiddenUntilMouseInput = false;
          mFacade.stageRef.mouseChildren = true;
          Mouse.show();
          refresh();

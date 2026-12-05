@@ -309,9 +309,9 @@ package Actor
          }
       }
       
-      protected function get swfFilePath() : String
+      protected function get assetPath() : String
       {
-         return mActorGameObject.actorData.getSwfFilePath();
+         return mActorGameObject.actorData.getAssetPath();
       }
       
       protected function get movieClipClassName() : String
@@ -340,12 +340,12 @@ package Actor
       
       protected function get starlingAtlasName() : String
       {
-         return StarlingAssetMapper.getActorAtlasKeyFromPath(this.swfFilePath);
+         return StarlingAssetMapper.getActorAtlasKeyFromPath(this.assetPath);
       }
       
       protected function get isStarlingActor() : Boolean
       {
-         return mActorGameObject != null && mActorGameObject.actorData != null && mActorGameObject.actorData.gMActor != null && !mActorGameObject.isProp && StarlingAssetMapper.getActorAtlasFile(this.swfFilePath) != null;
+         return mActorGameObject != null && mActorGameObject.actorData != null && mActorGameObject.actorData.gMActor != null && !mActorGameObject.isProp && StarlingAssetMapper.getActorAtlasFile(this.assetPath) != null;
       }
       
       protected function getSpriteSheetClassName(animName:String) : String
@@ -362,12 +362,12 @@ package Actor
          var onStarlingAssets:Function;
          var actorAtlasFile:File;
          var isBackground:Boolean;
-         var swfPath:String = this.swfFilePath;
+         var swfPath:String = this.assetPath;
          var className:String = movieClipClassName;
-         if(mActorGameObject != null && mActorGameObject.forceFlash)
+         if(!swfPath)
          {
-            reportSwfFallback("per-instance forceFlash override (LE tile placement)",this.assetType == "SPRITE_SHEET");
-            loadMovieClipSwfAssets(swfPath,className);
+            mIsStarlingBound = false;
+            notifyLoadComplete();
             return;
          }
          if(!className || mDBFacade.assetLoadingComponent == null || mDBFacade.starlingLayerManager == null)
@@ -430,7 +430,7 @@ package Actor
       
       private function get npcLibraryKey() : String
       {
-         var _loc1_:String = this.swfFilePath;
+         var _loc1_:String = this.assetPath;
          return StarlingAssetMapper.isPropLibraryPath(_loc1_) ? StarlingAssetMapper.getBiomeKeyFromPath(_loc1_) : null;
       }
       
@@ -491,9 +491,16 @@ package Actor
       protected function loadMovieClipSwfAssets(swfPath:String, className:String) : void
       {
          mIsStarlingBound = false;
-         if(StarlingAssetMapper.isArt3DPath(swfPath))
+         if(!swfPath || StarlingAssetMapper.hasNoSwf(swfPath))
          {
-            reportSwfFallback("no usable ATF atlas - Art3D SWFs no longer ship, so this will not render. Pack its ATF atlas with TA_3DPipeline");
+            if(StarlingAssetMapper.isArt3DPath(swfPath))
+            {
+               reportSwfFallback("no usable ATF atlas - Art3D SWFs no longer ship, so this will not render. Pack its ATF atlas with TA_3DPipeline");
+            }
+            else
+            {
+               reportSwfFallback("no usable ATF atlas - this actor has no SWF, so nothing is drawn",false);
+            }
             notifyLoadComplete();
             return;
          }
@@ -569,7 +576,7 @@ package Actor
          var _loc6_:Boolean = mActorGameObject.actorData != null && mActorGameObject.actorData.gMActor != null && mActorGameObject.actorData.gMActor.CharType == "PROP";
          if(_loc6_)
          {
-            _loc22_ = StarlingAssetMapper.getBiomeKeyFromPath(this.swfFilePath);
+            _loc22_ = StarlingAssetMapper.getBiomeKeyFromPath(this.assetPath);
             _loc25_ = mActorGameObject.actorData.gMActor.Species;
             _loc14_ = mActorGameObject.actorData.getMovieClipClassName();
             _loc4_ = !mTriggerState;
@@ -694,12 +701,12 @@ package Actor
             }
             if(_loc28_ == null && _loc19_ == null && _loc7_ == null)
             {
-               Logger.warn("No Starling asset for: " + movieClipClassName + " - BASE ASSET missing - no manifest recipe for \'" + _loc21_ + "\', no atlas texture named \'" + movieClipClassName + "\' and no animation named \'" + _loc20_ + "\'; falling back to SWF");
+               Logger.warnch("Starling","No Starling asset for: " + movieClipClassName + " - BASE ASSET missing - no manifest recipe for \'" + _loc21_ + "\', no atlas texture named \'" + movieClipClassName + "\' and no animation named \'" + _loc20_ + "\'; nothing is drawn (actors have no SWF)");
                return false;
             }
             if(_loc7_ == null && !_loc11_ && !_loc4_ && _loc19_ == null && _loc28_ == null)
             {
-               Logger.warn("No Starling asset for: " + movieClipClassName + " - ANIMATION missing - no animation named \'" + _loc20_ + "\' for the active state; falling back to SWF");
+               Logger.warnch("Starling","No Starling asset for: " + movieClipClassName + " - ANIMATION missing - no animation named \'" + _loc20_ + "\' for the active state; nothing is drawn (actors have no SWF)");
                return false;
             }
             clearFlashRenderer();
@@ -711,7 +718,7 @@ package Actor
                _loc24_ = mStarlingRenderer.setStaticEnsemble(_loc28_,_loc22_);
                if(_loc24_ == 0)
                {
-                  Logger.warn("No Starling asset for: " + movieClipClassName + " - RECIPE UNRESOLVED - manifest recipe \'" + _loc21_ + "\' names no sprite present in the atlas; falling back to SWF");
+                  Logger.warnch("Starling","No Starling asset for: " + movieClipClassName + " - RECIPE UNRESOLVED - manifest recipe \'" + _loc21_ + "\' names no sprite present in the atlas; nothing is drawn (actors have no SWF)");
                   mStarlingRenderer.destroy();
                   mStarlingRenderer = null;
                   return false;
@@ -804,7 +811,7 @@ package Actor
          var _loc18_:Animation = resolveActorClip(movieClipClassName,npcLibraryKey);
          if(_loc18_ == null)
          {
-            Logger.warnch("Starling","No Starling asset for: " + movieClipClassName + " - ANIMATION missing - no idle animation named \'" + movieClipClassName + "\'; falling back to SWF");
+            Logger.warnch("Starling","No Starling asset for: " + movieClipClassName + " - ANIMATION missing - no idle animation named \'" + movieClipClassName + "\'; nothing is drawn (actors have no SWF)");
             return false;
          }
          if(isStarlingMultiDirectionAnim(_loc18_))
@@ -1300,7 +1307,7 @@ package Actor
          var _loc6_:Boolean = mActorGameObject != null && mActorGameObject.actorData != null;
          var _loc4_:String = _loc6_ ? mActorGameObject.actorData.constant : "?";
          var _loc5_:String = _loc6_ ? movieClipClassName : null;
-         var _loc3_:String = _loc6_ ? this.swfFilePath : null;
+         var _loc3_:String = _loc6_ ? this.assetPath : null;
          SwfFallbackDebug.report(mDBFacade,fallbackCategory,_loc4_ + " (" + _loc5_ + ")",_loc3_,reason,asError);
       }
       
@@ -1481,7 +1488,7 @@ package Actor
          switch(this.assetType)
          {
             case "SPRITE_SHEET":
-               if(isStarlingActor && !mActorGameObject.forceFlash)
+               if(isStarlingActor)
                {
                   this.y = ActorView.BODY_Y_OFFSET;
                   mIsStarlingBound = true;
@@ -1489,7 +1496,7 @@ package Actor
                }
                else
                {
-                  reportSwfFallback(mActorGameObject != null && mActorGameObject.forceFlash ? "forceFlash is set" : (StarlingAssetMapper.getActorAtlasFile(swfFilePath) == null ? "no ATF atlas folder with Animation.json at " + swfFilePath.substring(0,swfFilePath.lastIndexOf(".")) : "actor is a prop or has no GameMaster actor row"));
+                  reportSwfFallback(StarlingAssetMapper.getActorAtlasFile(assetPath) == null ? "no ATF atlas folder with Animation.json at " + StarlingAssetMapper.getAtlasFolderPath(assetPath) : "actor is a prop or has no GameMaster actor row");
                   this.y = ActorView.BODY_Y_OFFSET;
                   if(mPreloadSprites)
                   {
@@ -1522,8 +1529,8 @@ package Actor
             return;
          }
          mLoadingAnims.add(animName,true);
-         spriteSheetSwfPath = this.swfFilePath;
-         if(StarlingAssetMapper.isArt3DPath(spriteSheetSwfPath))
+         spriteSheetSwfPath = this.assetPath;
+         if(!spriteSheetSwfPath || StarlingAssetMapper.hasNoSwf(spriteSheetSwfPath))
          {
             return;
          }

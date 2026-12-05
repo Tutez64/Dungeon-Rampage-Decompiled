@@ -16,13 +16,14 @@ package Settings.Model
          super();
       }
       
-      public static function membersAt(value:Boolean) : Object
+      public static function membersAt(high:Boolean) : Object
       {
          var _loc2_:Object = {};
          for each(var _loc3_:String in MEMBERS)
          {
-            _loc2_[_loc3_] = value;
+            _loc2_[_loc3_] = high;
          }
+         _loc2_["damageFloaters"] = high ? "all" : "none";
          return _loc2_;
       }
    }

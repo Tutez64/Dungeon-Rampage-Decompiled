@@ -51,7 +51,7 @@ package DistributedObjects
       
       public static const LEGENDARY_MOD_COMPREHENSION:uint = 12;
       
-      private static const LEGENDARY_MOD_DEFENSE:Number = 0.5;
+      private static const LEGENDARY_MOD_DEFENSE:Number = 0.25;
       
       public static const MAX_HEALTH_BOMBS_PER_DUNGEON:uint = 3;
       
@@ -428,13 +428,13 @@ package DistributedObjects
                   mBeastMasterModMultiplier += 10 + _loc1_.requiredlevel * 0.9;
                   break;
                case 9:
-                  mBarrierModMultiplier = 0.5;
+                  mBarrierModMultiplier = 0.25;
                   break;
                case 10:
-                  mCoverModMultiplier = 0.5;
+                  mCoverModMultiplier = 0.25;
                   break;
                case 11:
-                  mComprehensionModMultiplier = 0.5;
+                  mComprehensionModMultiplier = 0.25;
             }
          }
       }

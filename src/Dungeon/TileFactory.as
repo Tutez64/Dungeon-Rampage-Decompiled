@@ -8,6 +8,7 @@ package Dungeon
    import Events.LEClientEvent;
    import Facade.DBFacade;
    import GeneratedCode.DungeonTileUsage;
+   import Starling.StarlingView;
    import Starling.StarlingViewFactory;
    import Starling.SwfFallbackDebug;
    import flash.geom.Vector3D;
@@ -39,14 +40,11 @@ package Dungeon
       
       protected var mTileLibraryJson:Object;
       
-      protected var mNpcForceFlashByTilePosition:Map;
-      
       public function TileFactory(facade:DBFacade, libraryJson:Array, tileLibraryJson:Object)
       {
          super();
          mDBFacade = facade;
          mTileLibraryJson = tileLibraryJson;
-         mNpcForceFlashByTilePosition = new Map();
          loadTileLibrary();
          loadTileTriggersAndTriggerables();
          mPropFactory = new PropFactory(mDBFacade,libraryJson);
@@ -62,7 +60,6 @@ package Dungeon
          mStarlingViewFactory.destroy();
          mStarlingViewFactory = null;
          mFactoriesReady = null;
-         mNpcForceFlashByTilePosition = null;
          mTriggerToTriggerable.clear();
          mTriggerToTriggerable = null;
          mTriggerableEventsById.clear();
@@ -168,10 +165,7 @@ package Dungeon
             case "LETriggerGate":
             case "LETriggerableCamera":
             case "LENPCGeneratorWithAllSpawnsDeadTrigger":
-               tile.ignoredAProp();
-               break;
             case "LENPC":
-               recordNpcForceFlash(propJsonObj,tile.position);
                tile.ignoredAProp();
                break;
             case "LETriggerable":
@@ -221,83 +215,46 @@ package Dungeon
          }
       }
       
-      protected function recordNpcForceFlash(npcJsonObj:Object, tilePosition:Vector3D) : void
-      {
-         var _loc4_:String = tilePosition.x + "," + tilePosition.y;
-         var _loc3_:Array = mNpcForceFlashByTilePosition.itemFor(_loc4_) as Array;
-         if(_loc3_ == null)
-         {
-            _loc3_ = [];
-            mNpcForceFlashByTilePosition.add(_loc4_,_loc3_);
-         }
-         _loc3_.push({
-            "constant":npcJsonObj.constant,
-            "x":npcJsonObj.x,
-            "y":npcJsonObj.y,
-            "forceFlash":npcJsonObj.forceFlash == true
-         });
-      }
-      
-      public function getForceFlashForNpc(constant:String, tilePosition:Vector3D, localX:Number, localY:Number) : Boolean
-      {
-         var _loc7_:String = tilePosition.x + "," + tilePosition.y;
-         var _loc6_:Array = mNpcForceFlashByTilePosition.itemFor(_loc7_) as Array;
-         if(_loc6_ == null)
-         {
-            return false;
-         }
-         for each(var _loc5_:Object in _loc6_)
-         {
-            if(_loc5_.constant == constant && Math.abs(_loc5_.x - localX) < 0.5 && Math.abs(_loc5_.y - localY) < 0.5)
-            {
-               return _loc5_.forceFlash == true;
-            }
-         }
-         return false;
-      }
-      
       protected function buildBackground(propJsonObj:Object, tile:Tile, distributedDungeonFloor:DistributedDungeonFloor) : void
       {
-         var _loc10_:Number = NaN;
-         var _loc11_:Number = NaN;
-         var _loc5_:Number = NaN;
-         var _loc8_:Number = NaN;
-         var _loc9_:Prop = null;
-         var _loc4_:Boolean = Prop.validatePropConstant(propJsonObj,mDBFacade);
-         if(!_loc4_)
+         var selector:RendererFactorySelector;
+         var backendType:String;
+         var x:Number;
+         var y:Number;
+         var scaleY:Number;
+         var scaleX:Number;
+         var rotation:Number;
+         var valid:Boolean = Prop.validatePropConstant(propJsonObj,mDBFacade);
+         if(!valid)
          {
             Logger.warn("invalid background constant: " + propJsonObj.constant);
             return;
          }
-         var _loc12_:RendererFactorySelector = mDBFacade.rendererFactorySelector;
-         var _loc7_:String = _loc12_.getLayerBackend(5);
-         if(_loc7_ == "starling" && _loc12_.starlingFactory != null && _loc12_.starlingFactory.backend.isReady)
+         tile.addBackgroundNavCollisions(propJsonObj,mPropFactory.getNavCollisionJson(propJsonObj.constant),distributedDungeonFloor.box2DWorld);
+         selector = mDBFacade.rendererFactorySelector;
+         backendType = selector.getLayerBackend(5);
+         if(backendType != "starling" || selector.starlingFactory == null || !selector.starlingFactory.backend.isReady)
          {
-            _loc10_ = tile.position.x + (propJsonObj.x ?? 0);
-            _loc11_ = tile.position.y + (propJsonObj.y ?? 0);
-            _loc5_ = 1.0022222222222221;
-            var _loc6_:Number = 1.0022222222222221;
-            _loc8_ = 0;
-            if(propJsonObj.flip)
-            {
-               _loc5_ = -_loc5_;
-            }
-            if(propJsonObj.rotation)
-            {
-               _loc8_ = Number(propJsonObj.rotation);
-            }
-            starlingViewFactory.buildViewFromAsset(propJsonObj.constant,_loc10_,_loc11_,_loc5_,_loc6_,_loc8_,tile.isOnStage,tile.isFiller());
-            tile.addBackgroundNavCollisions(propJsonObj,mPropFactory.getNavCollisionJson(propJsonObj.constant),distributedDungeonFloor.box2DWorld);
+            SwfFallbackDebug.report(mDBFacade,"TILE",propJsonObj.constant,null,"nothing drawn: ground layer backend is \'" + backendType + "\'" + (selector.starlingFactory == null ? " (no Starling factory)" : (!selector.starlingFactory.backend.isReady ? " (Starling backend not ready)" : "")),true);
+            return;
          }
-         else
+         x = tile.position.x + (propJsonObj.x ?? 0);
+         y = tile.position.y + (propJsonObj.y ?? 0);
+         scaleX = 1.0022222222222221;
+         scaleY = 1.0022222222222221;
+         rotation = 0;
+         if(propJsonObj.flip)
          {
-            SwfFallbackDebug.report(mDBFacade,"TILE",propJsonObj.constant,null,"ground layer backend is \'" + _loc7_ + "\'" + (_loc12_.starlingFactory == null ? " (no Starling factory)" : (!_loc12_.starlingFactory.backend.isReady ? " (Starling backend not ready)" : "")));
-            _loc9_ = Prop.parseFromTileJson(propJsonObj,tile,mDBFacade);
-            _loc9_.view.root.scaleX = _loc9_.view.root.scaleY = 1.0022222222222221;
-            _loc9_.layer = 5;
-            _loc9_.distributedDungeonFloor = distributedDungeonFloor;
-            tile.background = _loc9_;
+            scaleX = -scaleX;
          }
+         if(propJsonObj.rotation)
+         {
+            rotation = Number(propJsonObj.rotation);
+         }
+         starlingViewFactory.buildViewFromAsset(propJsonObj.constant,x,y,scaleX,scaleY,rotation,tile.isOnStage,tile.isFiller(),function(param1:StarlingView):void
+         {
+            tile.backgroundView = param1;
+         });
       }
    }
 }

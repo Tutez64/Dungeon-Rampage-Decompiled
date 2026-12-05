@@ -24,6 +24,10 @@ package Brain.UI
       
       private var mShowingDefaultText:Boolean = false;
       
+      private var mHasFocus:Boolean = false;
+      
+      private var mDefaultTextPending:Boolean = false;
+      
       protected var mChangeCallback:Function;
       
       protected var mEnterCallback:Function;
@@ -170,6 +174,18 @@ package Brain.UI
       public function set defaultText(value:String) : void
       {
          mDefaultText = value;
+         if(mHasFocus && mTextField.stage != null && mTextField.stage.focus == mTextField)
+         {
+            mTextField.text = "";
+            mDefaultTextPending = true;
+            return;
+         }
+         showDefaultText();
+      }
+      
+      private function showDefaultText() : void
+      {
+         mDefaultTextPending = false;
          mTextField.text = mDefaultText;
          TextUtil.addOverhangSlack(mTextField);
          mTextField.textColor = mDefaultTextColor;
@@ -192,6 +208,8 @@ package Brain.UI
       
       protected function onFocusIn(event:FocusEvent) : void
       {
+         mHasFocus = true;
+         mDefaultTextPending = false;
          if(mShowingDefaultText)
          {
             this.clear();
@@ -206,6 +224,12 @@ package Brain.UI
       
       protected function onFocusOut(event:FocusEvent) : void
       {
+         mHasFocus = false;
+         if(mDefaultTextPending && mTextField.text == "")
+         {
+            showDefaultText();
+         }
+         mDefaultTextPending = false;
          if(mFocusOutCallback != null)
          {
             mFocusOutCallback();

@@ -543,6 +543,8 @@ package UI.Shop
             i = i + 1;
          }
          mUIOffers.length = 0;
+         mRoot.UI_town_shop_timer.visible = false;
+         cleanUpTodaysShopTimerUI();
          if(mZeroOfferClip)
          {
             mEmptyOffers[1].parent.removeChild(mZeroOfferClip);
@@ -692,11 +694,6 @@ package UI.Shop
             mRoot.UI_town_shop_timer.visible = true;
             createTodaysShopTimerUI(gmOffer);
          }
-         else
-         {
-            mRoot.UI_town_shop_timer.visible = false;
-            cleanUpTodaysShopTimerUI();
-         }
          resetUIShopCategoriesNavigationLinks();
          setupUIShopOfferNavigationLinks();
       }
@@ -713,6 +710,12 @@ package UI.Shop
             Locale.setText(mRoot.UI_town_shop_timer.label_remaining,"TODAYS_WEAPONS_REMAINING",null,1.55);
             TextUtil.fitToField(mRoot.UI_town_shop_timer.label_remaining);
             mWeaponTabEndDate = gmOffer.EndDate;
+            if(mWeaponTabEndDate == null)
+            {
+               mRoot.UI_town_shop_timer.label_timer.visible = false;
+               mRoot.UI_town_shop_timer.label_remaining.visible = false;
+            }
+            showRemainingTimeText();
             mWeaponsLogicalWorkComponent.doEverySeconds(1,updateRemainingTimeText);
          }
          else
@@ -730,36 +733,46 @@ package UI.Shop
       
       private function updateRemainingTimeText(clock:GameClock = null) : void
       {
-         var _loc6_:TimeSpan = null;
-         var _loc2_:String = null;
-         var _loc4_:String = null;
-         var _loc3_:String = null;
-         var _loc5_:Date = GameClock.getWebServerDate();
-         if(_loc5_.time > mWeaponTabEndDate.time)
+         if(showRemainingTimeText())
          {
-            setCountdownText("00:00:00");
             regenerateOffers();
          }
-         else
+      }
+      
+      private function showRemainingTimeText() : Boolean
+      {
+         var _loc5_:TimeSpan = null;
+         var _loc1_:String = null;
+         var _loc3_:String = null;
+         var _loc2_:String = null;
+         if(mWeaponTabEndDate == null)
          {
-            _loc6_ = new TimeSpan(mWeaponTabEndDate.time - _loc5_.time);
-            _loc2_ = _loc6_.hours.toString();
-            if(_loc2_.length == 1)
-            {
-               _loc2_ = "0" + _loc2_;
-            }
-            _loc4_ = _loc6_.minutes.toString();
-            if(_loc4_.length == 1)
-            {
-               _loc4_ = "0" + _loc4_;
-            }
-            _loc3_ = _loc6_.seconds.toString();
-            if(_loc3_.length == 1)
-            {
-               _loc3_ = "0" + _loc3_;
-            }
-            setCountdownText(_loc2_ + ":" + _loc4_ + ":" + _loc3_);
+            return false;
          }
+         var _loc4_:Date = GameClock.getWebServerDate();
+         if(_loc4_.time > mWeaponTabEndDate.time)
+         {
+            setCountdownText("00:00:00");
+            return true;
+         }
+         _loc5_ = new TimeSpan(mWeaponTabEndDate.time - _loc4_.time);
+         _loc1_ = _loc5_.hours.toString();
+         if(_loc1_.length == 1)
+         {
+            _loc1_ = "0" + _loc1_;
+         }
+         _loc3_ = _loc5_.minutes.toString();
+         if(_loc3_.length == 1)
+         {
+            _loc3_ = "0" + _loc3_;
+         }
+         _loc2_ = _loc5_.seconds.toString();
+         if(_loc2_.length == 1)
+         {
+            _loc2_ = "0" + _loc2_;
+         }
+         setCountdownText(_loc1_ + ":" + _loc3_ + ":" + _loc2_);
+         return false;
       }
       
       private function setCountdownText(text:String) : void
@@ -1004,40 +1017,39 @@ package UI.Shop
       
       private function filterOffers() : void
       {
-         var _loc10_:String = null;
+         var _loc9_:String = null;
          var _loc1_:Vector.<GMOffer> = undefined;
          var _loc2_:GMOffer = null;
-         var _loc8_:uint = 0;
-         var _loc9_:uint = 0;
-         var _loc11_:uint = 0;
          var _loc7_:uint = 0;
+         var _loc8_:uint = 0;
+         var _loc10_:uint = 0;
+         var _loc6_:uint = 0;
          var _loc4_:String = null;
          var _loc3_:uint = 0;
-         var _loc6_:GMHero = null;
          var _loc5_:AvatarInfo = mSelectedHero ? mDBFacade.dbAccountInfo.inventoryInfo.getAvatarInfoForHeroType(mSelectedHero.Id) : null;
          mFilteredGMOffers.clear();
-         for each(_loc10_ in CATEGORIES)
+         for each(_loc9_ in CATEGORIES)
          {
             _loc1_ = new Vector.<GMOffer>();
-            mFilteredGMOffers.add(_loc10_,_loc1_);
-            for each(_loc2_ in mCategorizedGMOffers.itemFor(_loc10_))
+            mFilteredGMOffers.add(_loc9_,_loc1_);
+            for each(_loc2_ in mCategorizedGMOffers.itemFor(_loc9_))
             {
                if(!_loc2_.SaleTargetOffer)
                {
                   if(!_loc2_.IsCoinAltOffer)
                   {
-                     if(!(_loc10_ == "SPECIAL" && StoreServicesController.alreadyOwns(mDBFacade,_loc2_)))
+                     if(!(_loc9_ == "SPECIAL" && StoreServicesController.alreadyOwns(mDBFacade,_loc2_)))
                      {
                         if(!(_loc2_.IsBundle && StoreServicesController.alreadyOwns(mDBFacade,_loc2_)))
                         {
                            if(mSelectedHero)
                            {
-                              _loc11_ = StoreServicesController.requiredHeroForWeapon(mDBFacade,_loc2_);
-                              if(_loc11_ && _loc11_ != mSelectedHero.Id)
+                              _loc10_ = StoreServicesController.requiredHeroForWeapon(mDBFacade,_loc2_);
+                              if(_loc10_ && _loc10_ != mSelectedHero.Id)
                               {
                                  continue;
                               }
-                              _loc7_ = StoreServicesController.getOfferLevelReq(mDBFacade,_loc2_);
+                              _loc6_ = StoreServicesController.getOfferLevelReq(mDBFacade,_loc2_);
                               _loc3_ = uint(_loc5_ ? _loc5_.levelForWeaponComparison : 1);
                               _loc4_ = StoreServicesController.getWeaponMasterType(mDBFacade,_loc2_);
                               if(_loc4_ && !mSelectedHero.AllowedWeapons.hasKey(_loc4_))
@@ -1045,17 +1057,13 @@ package UI.Shop
                                  continue;
                               }
                            }
-                           _loc8_ = StoreServicesController.getHeroId(mDBFacade,_loc2_);
-                           _loc6_ = mDBFacade.gameMaster.heroById.itemFor(_loc8_);
-                           if(!(_loc6_ != null && _loc6_.Hidden && !mDBFacade.dbConfigManager.getConfigBoolean("want_hidden_heroes",false)))
+                           _loc7_ = StoreServicesController.getHeroId(mDBFacade,_loc2_);
+                           if(!(_loc7_ && mDBFacade.dbAccountInfo.inventoryInfo.ownsItem(_loc7_)))
                            {
+                              _loc8_ = StoreServicesController.getSkinId(mDBFacade,_loc2_);
                               if(!(_loc8_ && mDBFacade.dbAccountInfo.inventoryInfo.ownsItem(_loc8_)))
                               {
-                                 _loc9_ = StoreServicesController.getSkinId(mDBFacade,_loc2_);
-                                 if(!(_loc9_ && mDBFacade.dbAccountInfo.inventoryInfo.ownsItem(_loc9_)))
-                                 {
-                                    _loc1_.push(_loc2_);
-                                 }
+                                 _loc1_.push(_loc2_);
                               }
                            }
                         }

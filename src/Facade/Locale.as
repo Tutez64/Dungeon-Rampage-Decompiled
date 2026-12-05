@@ -108,6 +108,8 @@ package Facade
       
       public static const TAVERN_SKIN_STATUS_SIZE_MODIFIER:Number = 1.55;
       
+      public static const TAVERN_DROP_RATE_TOOLTIP_SIZE_MODIFIER:Number = 1.64;
+      
       public static const FRIEND_MANAGER_DESCRIPTION_SIZE_MODIFIER:Number = 2.73;
       
       public static const FRIEND_INVITE_DESCRIPTION_SIZE_MODIFIER:Number = 2.73;

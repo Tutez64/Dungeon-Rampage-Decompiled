@@ -6,6 +6,7 @@ package
    import Brain.GameEntry;
    import Brain.Logger.Logger;
    import Brain.Render.Tweens.TweeningProxy;
+   import Brain.Utils.TextUtil;
    import DBGlobals.DBGlobal;
    import Facade.DBFacade;
    import Util.GameLogOutput;
@@ -80,6 +81,7 @@ package
          {
             mSteamStarted = true;
             SteamAccountInfo.startSteam(mDBFacade);
+            TextUtil.onSteamDeck = mDBFacade.mSteamworks.isReady && Boolean(mDBFacade.mSteamworks.isSteamRunningOnSteamDeck());
          }
          GameLogOutput.configure(e.arguments);
          processArguments(e.arguments);

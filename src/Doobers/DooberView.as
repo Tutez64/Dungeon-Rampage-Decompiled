@@ -2,10 +2,8 @@ package Doobers
 {
    import Brain.AssetRepository.AssetLoadingComponent;
    import Brain.AssetRepository.StarlingAssetMapper;
-   import Brain.AssetRepository.SwfAsset;
    import Brain.Clock.GameClock;
    import Brain.Logger.Logger;
-   import Brain.Render.MovieClipRenderController;
    import Brain.Render.Tweens.Quad;
    import Brain.Render.Tweens.TweenHandle;
    import Brain.Sound.SoundAsset;
@@ -17,7 +15,6 @@ package Doobers
    import Floor.FloorView;
    import Sound.DBSoundComponent;
    import Starling.SwfFallbackDebug;
-   import flash.display.MovieClip;
    import flash.display.Sprite;
    import flash.geom.Point;
    import flash.geom.Vector3D;
@@ -44,8 +41,6 @@ package Doobers
       
       private var mAssetLoadingComponent:AssetLoadingComponent;
       
-      private var mDoober:MovieClip;
-      
       private var mBody:Sprite;
       
       private var mDooberGameObject:DooberGameObject;
@@ -59,10 +54,6 @@ package Doobers
       private var mSoundComponent:DBSoundComponent;
       
       private var mPickupSound:SoundAsset;
-      
-      private var mDooberRenderer:MovieClipRenderController;
-      
-      private var mDooberSwfAsset:SwfAsset;
       
       private var mStarlingRenderer:StarlingDooberRenderer;
       
@@ -104,14 +95,13 @@ package Doobers
       
       private function loadDooberAssets() : void
       {
-         var swfPath:String = mDooberGameObject.swfPath;
+         var atlasPath:String = mDooberGameObject.atlasPath;
          if(!mDooberGameObject.className || mDBFacade.assetLoadingComponent == null || mDBFacade.starlingLayerManager == null)
          {
-            reportSwfFallback(!mDooberGameObject.className ? "no AssetClassName for doober" : (mDBFacade.assetLoadingComponent == null ? "no asset loading component" : "no Starling layer manager (Stage3D not up)"));
-            mAssetLoadingComponent.getSwfAsset(swfPath,assetLoaded);
+            reportArtMissing(!mDooberGameObject.className ? "no AssetClassName for doober" : (mDBFacade.assetLoadingComponent == null ? "no asset loading component" : "no Starling layer manager (Stage3D not up)"));
             return;
          }
-         mDBFacade.assetLoadingComponent.queueStarlingAssetsForPath(swfPath,function():void
+         mDBFacade.assetLoadingComponent.queueStarlingAssetsForPath(atlasPath,function():void
          {
             if(mDooberGameObject == null)
             {
@@ -119,15 +109,14 @@ package Doobers
             }
             if(!loadStarlingDoober())
             {
-               reportSwfFallback("no bundle animation, per-class animation, or packed label matches the doober class");
-               mAssetLoadingComponent.getSwfAsset(swfPath,assetLoaded);
+               reportArtMissing("no bundle animation, per-class animation, or packed label matches the doober class");
             }
          });
       }
       
-      private function reportSwfFallback(reason:String) : void
+      private function reportArtMissing(reason:String) : void
       {
-         SwfFallbackDebug.report(mDBFacade,"DOOBER",mDooberGameObject != null ? mDooberGameObject.className : "?",mDooberGameObject != null ? mDooberGameObject.swfPath : null,reason);
+         SwfFallbackDebug.report(mDBFacade,"DOOBER",mDooberGameObject != null ? mDooberGameObject.className : "?",mDooberGameObject != null ? mDooberGameObject.atlasPath : null,"nothing drawn: " + reason);
       }
       
       private function loadStarlingDoober() : Boolean
@@ -137,7 +126,7 @@ package Doobers
          var _loc4_:String = mDooberGameObject.className;
          var _loc7_:Animation = null;
          var _loc5_:String = null;
-         var _loc2_:String = StarlingAssetMapper.getActorAtlasKeyFromPath(mDooberGameObject.swfPath);
+         var _loc2_:String = StarlingAssetMapper.getActorAtlasKeyFromPath(mDooberGameObject.atlasPath);
          var _loc6_:int = _loc4_.lastIndexOf("_");
          if(_loc6_ > 0)
          {
@@ -191,7 +180,7 @@ package Doobers
          }
          if(_loc7_ == null)
          {
-            Logger.warnch("Starling","No Starling asset for doober " + _loc4_ + "; falling back to SWF");
+            Logger.warnch("Starling","No Starling asset for doober " + _loc4_ + "; nothing is drawn");
             return false;
          }
          mStarlingRenderer = new StarlingDooberRenderer(mDBFacade,_loc4_ + "_" + mDooberGameObject.id,0,_loc7_,_loc5_);
@@ -252,20 +241,6 @@ package Doobers
          super.removeFromStage();
       }
       
-      private function assetLoaded(swfAsset:SwfAsset) : void
-      {
-         mDooberRenderer = mDBFacade.movieClipPool.checkout(mDBFacade,swfAsset,mDooberGameObject.className) as MovieClipRenderController;
-         mDoober = mDooberRenderer.clip;
-         if(mDoober.doober_shadow)
-         {
-            mDoober.doober_shadow.visible = true;
-         }
-         SwfFallbackDebug.applyOutline(mDBFacade,mDoober,"DOOBER");
-         mBody.addChild(mDoober);
-         mDooberRenderer.play(0,true);
-         this.layer = mDooberGameObject.layer;
-      }
-      
       private function checkinDoober() : void
       {
          if(mStarlingSyncComponent != null)
@@ -278,12 +253,6 @@ package Doobers
             mStarlingRenderer.destroy();
             mStarlingRenderer = null;
          }
-         if(mDooberRenderer != null)
-         {
-            mDBFacade.movieClipPool.checkin(mDooberRenderer);
-            mDooberRenderer = null;
-         }
-         mDoober = null;
       }
       
       public function collectedEffect(isHeroOwner:Boolean, playerId:uint, animationComplete:Function) : void
@@ -314,18 +283,9 @@ package Doobers
          mRoot.x = globalPoint.x;
          mRoot.y = globalPoint.y;
          mBody.x = mBody.y = 0;
-         if(mDooberRenderer)
-         {
-            mDooberRenderer.stop();
-            mDooberRenderer.setFrame(0);
-         }
          if(mStarlingRenderer)
          {
             mStarlingRenderer.rewindAndStop();
-         }
-         if(mDoober && mDoober.doober_shadow)
-         {
-            mDoober.doober_shadow.visible = false;
          }
          dooberType = mDooberGameObject.mDooberData.DooberType;
          dooberId = mDooberGameObject.mDooberData.ChestId;
@@ -349,13 +309,9 @@ package Doobers
       
       public function animateDooberBounce(startPos:Vector3D, endPos:Vector3D) : void
       {
-         if(mDoober == null && mStarlingRenderer == null)
+         if(mStarlingRenderer == null)
          {
             return;
-         }
-         if(mDoober && mDoober.doober_shadow)
-         {
-            mDoober.doober_shadow.visible = false;
          }
          mEndPos = endPos;
          this.mRoot.x = startPos.x;
@@ -402,17 +358,9 @@ package Doobers
          mRoot.x = mEndPos.x;
          mRoot.y = mEndPos.y;
          mBody.x = mBody.y = 0;
-         if(mDooberRenderer)
-         {
-            mDooberRenderer.play(0,true);
-         }
          if(mStarlingRenderer)
          {
             mStarlingRenderer.play();
-         }
-         if(mDoober && mDoober.doober_shadow)
-         {
-            mDoober.doober_shadow.visible = true;
          }
       }
       
@@ -500,7 +448,7 @@ package Doobers
       
       override public function destroy() : void
       {
-         if(mDooberRenderer || mStarlingRenderer)
+         if(mStarlingRenderer)
          {
             this.checkinDoober();
          }
@@ -526,8 +474,6 @@ package Doobers
          mSoundComponent.destroy();
          mSoundComponent = null;
          mPickupSound = null;
-         mDoober = null;
-         mDooberRenderer = null;
          mBody = null;
          mDooberGameObject = null;
          super.destroy();

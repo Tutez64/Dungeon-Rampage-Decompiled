@@ -113,50 +113,62 @@ package Town
       
       private function applyHeaderFormatting() : void
       {
-         var _loc5_:int = 0;
-         var _loc3_:String = null;
+         var _loc6_:int = 0;
+         var _loc4_:String = null;
          var _loc8_:int = 0;
-         var _loc1_:int = 0;
+         var _loc9_:int = 0;
          var _loc11_:int = 0;
-         var _loc7_:int = 0;
-         var _loc10_:int = 0;
-         var _loc2_:int = 0;
-         var _loc12_:int = 0;
-         var _loc9_:Array = mFileContents.split("\n");
-         var _loc4_:int = 0;
-         _loc5_ = 0;
-         while(_loc5_ < _loc9_.length)
+         var _loc10_:Array = mFileContents.split("\n");
+         mHeaderLines.length = 0;
+         var _loc5_:int = 0;
+         _loc6_ = 0;
+         while(_loc6_ < _loc10_.length)
          {
-            _loc3_ = _loc9_[_loc5_];
-            if(_loc3_.indexOf("Kickstarters Backers!") != -1)
+            _loc4_ = _loc10_[_loc6_];
+            if(_loc4_.indexOf("Kickstarters Backers!") != -1)
             {
-               _loc4_ = _loc5_;
+               _loc5_ = _loc6_;
             }
-            for each(var _loc6_:String in Headers)
+            for each(var _loc7_:String in Headers)
             {
-               if(_loc3_.indexOf(_loc6_) != -1)
+               if(_loc4_.indexOf(_loc7_) != -1)
                {
-                  mHeaderLines.push(_loc5_);
+                  mHeaderLines.push(_loc6_);
                }
             }
-            _loc5_++;
+            _loc6_++;
          }
+         var _loc3_:int = _loc5_;
          _loc8_ = 0;
-         while(_loc8_ <= _loc4_)
+         while(_loc8_ < mHeaderLines.length)
          {
-            _loc1_ = int(mRootMovieClip.label.getLineOffset(_loc8_));
-            _loc11_ = int(mRootMovieClip.label.getLineLength(_loc8_));
-            mRootMovieClip.label.setTextFormat(mDevFormat,_loc1_,_loc1_ + _loc11_);
+            if(mHeaderLines[_loc8_] > _loc3_)
+            {
+               _loc3_ = mHeaderLines[_loc8_];
+            }
             _loc8_++;
          }
-         _loc7_ = 0;
-         while(_loc7_ < mHeaderLines.length)
+         var _loc1_:Vector.<int> = new Vector.<int>(_loc3_ + 1);
+         var _loc2_:Vector.<int> = new Vector.<int>(_loc3_ + 1);
+         _loc9_ = 0;
+         while(_loc9_ <= _loc3_)
          {
-            _loc10_ = mHeaderLines[_loc7_];
-            _loc2_ = int(mRootMovieClip.label.getLineOffset(_loc10_));
-            _loc12_ = int(mRootMovieClip.label.getLineLength(_loc10_));
-            mRootMovieClip.label.setTextFormat(mHeaderFormat,_loc2_,_loc2_ + _loc12_);
-            _loc7_++;
+            _loc1_[_loc9_] = mRootMovieClip.label.getLineOffset(_loc9_);
+            _loc2_[_loc9_] = mRootMovieClip.label.getLineLength(_loc9_);
+            _loc9_++;
+         }
+         _loc9_ = 0;
+         while(_loc9_ <= _loc5_)
+         {
+            mRootMovieClip.label.setTextFormat(mDevFormat,_loc1_[_loc9_],_loc1_[_loc9_] + _loc2_[_loc9_]);
+            _loc9_++;
+         }
+         _loc8_ = 0;
+         while(_loc8_ < mHeaderLines.length)
+         {
+            _loc11_ = mHeaderLines[_loc8_];
+            mRootMovieClip.label.setTextFormat(mHeaderFormat,_loc1_[_loc11_],_loc1_[_loc11_] + _loc2_[_loc11_]);
+            _loc8_++;
          }
       }
       

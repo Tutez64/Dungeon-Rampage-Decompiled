@@ -27,6 +27,10 @@ package SteamInput
       
       public static const optionsMenuActionName:String = "menu_options";
       
+      public static const chatScrollUpActionName:String = "menu_chat_scroll_up";
+      
+      public static const chatScrollDownActionName:String = "menu_chat_scroll_down";
+      
       public function MenuControlsActionSetData()
       {
          super();
@@ -52,6 +56,14 @@ package SteamInput
          _loc1_.push("menu_previous_category");
          _loc1_.push("menu_next_category");
          _loc1_.push("menu_options");
+         return _loc1_;
+      }
+      
+      public static function gatherOptionalDigitalActionNames() : Vector.<String>
+      {
+         var _loc1_:Vector.<String> = new Vector.<String>();
+         _loc1_.push("menu_chat_scroll_up");
+         _loc1_.push("menu_chat_scroll_down");
          return _loc1_;
       }
    }

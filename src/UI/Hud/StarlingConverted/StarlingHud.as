@@ -596,7 +596,7 @@ package UI.Hud.StarlingConverted
          visible("UI_chat",false);
          visible("chatLogContainer",false);
          setAllKeyboardIconsVisibility(!mFacade.steamInputManager.wantsControllerPrompts);
-         if(mFacade.steamInputManager.isSteamInputReady)
+         if(mFacade.steamInputManager.wantsControllerPrompts)
          {
             mGlyphTask = mWork.doLater(1,delayedControllerIcons);
          }
@@ -649,7 +649,7 @@ package UI.Hud.StarlingConverted
       {
          try
          {
-            if(mGlyphTask == null && mFacade.steamInputManager.isSteamInputReady)
+            if(mGlyphTask == null && mFacade.steamInputManager.wantsControllerPrompts)
             {
                updateControllerIcons();
             }
@@ -888,7 +888,7 @@ package UI.Hud.StarlingConverted
          mEvents.addListener("ControllerConnectionChangedEvent",controllerChanged);
          mEvents.addListener("OnSteamInputButtonReleasedEvent",steamButtonReleased);
          setAllKeyboardIconsVisibility(!mFacade.steamInputManager.wantsControllerPrompts);
-         if(mFacade.steamInputManager.isSteamInputReady && mGlyphTask == null && mView != null)
+         if(mFacade.steamInputManager.wantsControllerPrompts && mGlyphTask == null && mView != null)
          {
             mGlyphTask = mWork.doLater(1,delayedControllerIcons);
          }
@@ -1009,7 +1009,7 @@ package UI.Hud.StarlingConverted
       {
          try
          {
-            if(event is SteamInputGlyphsChangedEvent && !mFacade.steamInputManager.isSteamInputReady)
+            if(event is SteamInputGlyphsChangedEvent && !mFacade.steamInputManager.wantsControllerPrompts)
             {
                return;
             }
@@ -2162,7 +2162,7 @@ package UI.Hud.StarlingConverted
          var generation:uint;
          try
          {
-            if(mDestroyed || inOwner == null || !mFacade.steamInputManager.isSteamInputReady)
+            if(mDestroyed || inOwner == null || !mFacade.steamInputManager.wantsControllerPrompts)
             {
                return;
             }
@@ -2307,7 +2307,7 @@ package UI.Hud.StarlingConverted
          {
             return;
          }
-         var _loc1_:Boolean = mFacade.steamInputManager.isSteamInputReady;
+         var _loc1_:Boolean = mFacade.steamInputManager.wantsControllerPrompts;
          setAllKeyboardIconsVisibility(!mFacade.steamInputManager.wantsControllerPrompts);
          if(!_loc1_)
          {

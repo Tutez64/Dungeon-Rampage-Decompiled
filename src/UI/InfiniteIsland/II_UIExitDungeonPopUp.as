@@ -25,21 +25,7 @@ package UI.InfiniteIsland
       
       protected static const POPUP_CLASS_NAME:String = "exitdungeon_infinite_popup";
       
-      protected static const SWF_DOOBER_PATH:String = "Resources/Art2D/Doobers/db_items_doobers.swf";
-      
       protected static const SWF_ITEM_PATH:String = "Resources/Art2D/Icons/Items/db_icons_items.swf";
-      
-      protected static const CHEST_COMMON_CLASS_NAME:String = "db_doobers_treasure_chest_basic";
-      
-      protected static const CHEST_UNCOMMON_CLASS_NAME:String = "db_doobers_treasure_chest_uncommon";
-      
-      protected static const CHEST_RARE_CLASS_NAME:String = "db_doobers_treasure_chest_rare";
-      
-      protected static const CHEST_LEGENDARY_CLASS_NAME:String = "db_doobers_treasure_chest_legendary";
-      
-      protected static const LOOT_SMALL_CLASS_NAME:String = "db_doobers_itemBox_small";
-      
-      protected static const LOOT_ROYAL_CLASS_NAME:String = "db_doobers_itemBox_royal";
       
       private static const OPTIONS_BUTTON_POSITION:Point = new Point(140,172);
       
@@ -47,21 +33,7 @@ package UI.InfiniteIsland
       
       private var mOptionsButton:ExitDungeonOptionsButton;
       
-      private var mDooberAsset:SwfAsset;
-      
       private var mItemAsset:SwfAsset;
-      
-      private var mCommonChestClass:Class;
-      
-      private var mUncommonChestClass:Class;
-      
-      private var mRareChestClass:Class;
-      
-      private var mLegendaryChestClass:Class;
-      
-      private var mSmallLootClass:Class;
-      
-      private var mRoyalLootClass:Class;
       
       private var mCurrentRewardTF:TextField;
       
@@ -120,42 +92,29 @@ package UI.InfiniteIsland
       private function itemsLoaded(swfAsset:SwfAsset) : void
       {
          mItemAsset = swfAsset;
-         mAssetLoadingComponent.getSwfAsset(DBFacade.buildFullDownloadPath("Resources/Art2D/Doobers/db_items_doobers.swf"),doobersLoaded);
-      }
-      
-      private function doobersLoaded(swfAsset:SwfAsset) : void
-      {
-         mCommonChestClass = swfAsset.getClass("db_doobers_treasure_chest_basic");
-         mUncommonChestClass = swfAsset.getClass("db_doobers_treasure_chest_uncommon");
-         mRareChestClass = swfAsset.getClass("db_doobers_treasure_chest_rare");
-         mLegendaryChestClass = swfAsset.getClass("db_doobers_treasure_chest_legendary");
-         mSmallLootClass = swfAsset.getClass("db_doobers_itemBox_small");
-         mRoyalLootClass = swfAsset.getClass("db_doobers_itemBox_royal");
-         mDooberAsset = swfAsset;
          init();
       }
       
       private function init() : void
       {
          var _loc1_:InfiniteRewardData = null;
-         var _loc3_:Boolean = false;
-         var _loc4_:GMDoober = null;
-         var _loc8_:GMChest = null;
-         var _loc2_:Class = null;
-         var _loc9_:Class = null;
-         var _loc5_:MovieClip = null;
-         var _loc7_:MovieClipRenderController = null;
+         var _loc2_:Boolean = false;
+         var _loc3_:GMDoober = null;
+         var _loc7_:GMChest = null;
+         var _loc8_:Class = null;
+         var _loc4_:MovieClip = null;
+         var _loc6_:MovieClipRenderController = null;
          Locale.setText(mCurrentRewardTF,"II_DINGELPUS_EXIT_POPUP_CURRENT_REWARD");
          mRewardChests = new Vector.<MovieClip>();
-         var _loc6_:int = 0;
+         var _loc5_:int = 0;
          for each(_loc1_ in mRewards)
          {
-            if(_loc6_ < mRewardSlots.length)
+            if(_loc5_ < mRewardSlots.length)
             {
-               _loc3_ = false;
+               _loc2_ = false;
                if(_loc1_.status == 1)
                {
-                  _loc3_ = true;
+                  _loc2_ = true;
                }
                else
                {
@@ -168,33 +127,32 @@ package UI.InfiniteIsland
                      continue;
                   }
                }
-               _loc4_ = mDBFacade.gameMaster.dooberById.itemFor(_loc1_.dooberId);
-               _loc8_ = mDBFacade.gameMaster.chestsById.itemFor(_loc4_.ChestId);
-               _loc2_ = mDooberAsset.getClass(_loc4_.AssetClassName);
-               _loc9_ = mItemAsset.getClass(_loc8_.IconName);
-               _loc5_ = new _loc9_();
-               if(_loc6_ == 0)
+               _loc3_ = mDBFacade.gameMaster.dooberById.itemFor(_loc1_.dooberId);
+               _loc7_ = mDBFacade.gameMaster.chestsById.itemFor(_loc3_.ChestId);
+               _loc8_ = mItemAsset.getClass(_loc7_.IconName);
+               _loc4_ = new _loc8_();
+               if(_loc5_ == 0)
                {
-                  _loc5_.scaleY = 0.57;
-                  _loc5_.scaleX = 0.57;
+                  _loc4_.scaleY = 0.57;
+                  _loc4_.scaleX = 0.57;
                }
                else
                {
-                  _loc5_.scaleY = 0.72;
-                  _loc5_.scaleX = 0.72;
+                  _loc4_.scaleY = 0.72;
+                  _loc4_.scaleX = 0.72;
                }
-               if(_loc3_)
+               if(_loc2_)
                {
-                  desaturate(_loc5_);
+                  desaturate(_loc4_);
                }
-               _loc7_ = new MovieClipRenderController(mDBFacade,_loc5_);
-               _loc7_.loop = false;
-               _loc7_.stop();
-               mRewardSlots[_loc6_].addChild(_loc5_);
-               mRewardSlots[_loc6_].loot.visible = false;
-               mRewardChests.push(_loc5_);
+               _loc6_ = new MovieClipRenderController(mDBFacade,_loc4_);
+               _loc6_.loop = false;
+               _loc6_.stop();
+               mRewardSlots[_loc5_].addChild(_loc4_);
+               mRewardSlots[_loc5_].loot.visible = false;
+               mRewardChests.push(_loc4_);
             }
-            _loc6_++;
+            _loc5_++;
          }
          TextUtil.setText(mPopup.current_reward.coin_count,mTotalGold.toString());
       }

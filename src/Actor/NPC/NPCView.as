@@ -102,9 +102,9 @@ package Actor.NPC
          {
             mNametag.visible = false;
          }
-         if(mParentNPCObject.gmNpc.ViolentDeathClassName && mParentNPCObject.gmNpc.ViolentDeathFilePath && mParentNPCObject.distributedDungeonFloor)
+         if(mParentNPCObject.gmNpc.ViolentDeathClassName && mParentNPCObject.gmNpc.ViolentDeathAtlasPath && mParentNPCObject.distributedDungeonFloor)
          {
-            mParentNPCObject.distributedDungeonFloor.effectManager.playEffect(DBFacade.buildFullDownloadPath(mParentNPCObject.gmNpc.ViolentDeathFilePath),mParentNPCObject.gmNpc.ViolentDeathClassName,new Vector3D(0,BODY_Y_OFFSET),mParentNPCObject,false);
+            mParentNPCObject.distributedDungeonFloor.effectManager.playEffect(DBFacade.buildFullDownloadPath(mParentNPCObject.gmNpc.ViolentDeathAtlasPath),mParentNPCObject.gmNpc.ViolentDeathClassName,new Vector3D(0,BODY_Y_OFFSET),mParentNPCObject,false);
          }
       }
       

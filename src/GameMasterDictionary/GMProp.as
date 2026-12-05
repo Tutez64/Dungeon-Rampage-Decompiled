@@ -7,11 +7,11 @@ package GameMasterDictionary
       
       public var TileTheme:String;
       
-      public var SwfFilepath:String;
-      
       public var PropType:String;
       
       public var DefaultLayer:String;
+      
+      public var AtlasPath:String;
       
       public var AssetClassName:String;
       
@@ -24,7 +24,7 @@ package GameMasterDictionary
             super(jsonAsset);
             PropType = jsonAsset.PropType;
             AssetClassName = jsonAsset.AssetClassName;
-            SwfFilepath = jsonAsset.SwfFilepath;
+            AtlasPath = jsonAsset.AtlasPath;
             DefaultLayer = jsonAsset.DefaultLayer;
             ArchwayAlpha = Boolean(jsonAsset.ArchwayAlpha) == true;
             TileTheme = jsonAsset.TileTheme;

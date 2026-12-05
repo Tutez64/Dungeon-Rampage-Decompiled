@@ -349,6 +349,7 @@ package UI.Hud.StarlingConverted
             _loc2_ = HudArt.swfClass(_loc3_[_loc6_]);
             _loc5_ = new _loc2_() as MovieClip;
             _loc4_ = _loc5_.chatMessage;
+            TextUtil.addSteamDeckLetterSpacing(_loc4_);
             _loc4_.text = message;
             if(_loc6_ == 3 || _loc4_.numLines <= _loc7_[_loc6_])
             {

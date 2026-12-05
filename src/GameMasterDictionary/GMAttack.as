@@ -88,11 +88,11 @@ package GameMasterDictionary
       
       public var HitEffectStopRotation:Boolean;
       
-      public var HitEffectLerpFilepath:String;
-      
-      public var HitEffectFilepath:String;
+      public var HitEffectLerpAtlasPath:String;
       
       public var HitEffectBehindAvatar:Boolean;
+      
+      public var HitEffectAtlasPath:String;
       
       public var HitEffect:String;
       
@@ -173,9 +173,9 @@ package GameMasterDictionary
             TrailSaturation = _loc2_ / 100 + 1;
             HitEffect = jsonAsset.HitEffect;
             HitEffectStopRotation = Boolean(jsonAsset.HitEffectStopRotation);
-            HitEffectFilepath = As3Compat.truthy(jsonAsset.HitEffectFilepath) ? jsonAsset.HitEffectFilepath : "Resources/Art2D/FX/db_fx_library.swf";
+            HitEffectAtlasPath = As3Compat.truthy(jsonAsset.HitEffectAtlasPath) ? jsonAsset.HitEffectAtlasPath : "Resources/Art2D/FX/db_fx_library";
             HitEffectBehindAvatar = As3Compat.truthy(jsonAsset.HitEffectBehindAvatar) && Boolean(jsonAsset.HitEffectBehindAvatar);
-            HitEffectLerpFilepath = As3Compat.truthy(jsonAsset.HitEffectLerpFilepath) ? jsonAsset.HitEffectLerpFilepath : "Resources/Art2D/FX/db_fx_library.swf";
+            HitEffectLerpAtlasPath = As3Compat.truthy(jsonAsset.HitEffectLerpAtlasPath) ? jsonAsset.HitEffectLerpAtlasPath : "Resources/Art2D/FX/db_fx_library";
             HitEffectToLerpToAttacker = jsonAsset.HitEffectToLerpToAttacker;
             HitEffectToLerpFromAttacker = jsonAsset.HitEffectToLerpFromAttacker;
             HitEffectToLerpSpeed = Number(jsonAsset.HitEffectToLerpSpeed);

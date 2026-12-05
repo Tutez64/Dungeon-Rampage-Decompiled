@@ -22,7 +22,7 @@ package Doobers
       
       private var mDooberView:DooberView;
       
-      protected var mSwfPath:String;
+      protected var mAtlasPath:String;
       
       protected var mClassName:String;
       
@@ -38,7 +38,7 @@ package Doobers
       {
          super(facade,remoteId);
          this.layer = 20;
-         this.mSwfPath = DBFacade.buildFullDownloadPath("Resources/Art2D/Items/db_items_doobers.swf");
+         this.mAtlasPath = DBFacade.buildFullDownloadPath("Resources/Art2D/Doobers/db_items_doobers");
          hasOwnership = false;
       }
       
@@ -55,9 +55,9 @@ package Doobers
          this.mDooberView.position = pos;
       }
       
-      public function get swfPath() : String
+      public function get atlasPath() : String
       {
-         return this.mSwfPath;
+         return this.mAtlasPath;
       }
       
       public function get className() : String
@@ -75,7 +75,7 @@ package Doobers
          mDooberId = value;
          this.mDooberData = mDBFacade.gameMaster.dooberById.itemFor(mDooberId);
          this.mClassName = mDooberData.AssetClassName;
-         mSwfPath = DBFacade.buildFullDownloadPath(mDooberData.SwfFilePath);
+         mAtlasPath = DBFacade.buildFullDownloadPath(mDooberData.AtlasPath);
       }
       
       public function postGenerate() : void
@@ -122,14 +122,20 @@ package Doobers
                _loc5_ = mDBFacade.gameObjectManager.getReferenceFromId(heroId) as HeroGameObjectOwner;
                _loc4_ = Math.round(mDooberData.HPPercentage * _loc5_.maxHitPoints);
                _loc3_ = 0;
-               _loc5_.heroView.spawnHealFloater(_loc4_,true,true,_loc3_,0,"DAMAGE_MOVEMENT_TYPE");
+               if(_loc4_ > 0)
+               {
+                  _loc5_.heroView.spawnHealFloater(_loc4_,true,true,_loc3_,0,"DAMAGE_MOVEMENT_TYPE");
+               }
             }
             else if(isHeroOwner && mDooberData.DooberType == "MANA")
             {
                _loc5_ = mDBFacade.gameObjectManager.getReferenceFromId(heroId) as HeroGameObjectOwner;
                _loc4_ = Math.round(mDooberData.MPPercentage * _loc5_.maxManaPoints);
                _loc3_ = 0;
-               _loc5_.heroView.spawnHealFloater(_loc4_,true,true,_loc3_,2,"DAMAGE_MOVEMENT_TYPE");
+               if(_loc4_ > 0)
+               {
+                  _loc5_.heroView.spawnHealFloater(_loc4_,true,true,_loc3_,2,"DAMAGE_MOVEMENT_TYPE");
+               }
             }
          }
       }

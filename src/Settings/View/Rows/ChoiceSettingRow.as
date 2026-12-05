@@ -100,6 +100,10 @@ package Settings.View.Rows
          nudgeUp();
       }
       
+      override public function onSelected(fromController:Boolean = false) : void
+      {
+      }
+      
       override public function nudgeDown() : void
       {
          cycle(-1);
@@ -108,6 +112,11 @@ package Settings.View.Rows
       override public function nudgeUp() : void
       {
          cycle(1);
+      }
+      
+      override public function get leftLeavesPanel() : Boolean
+      {
+         return selectableChoices.length == 0 || indexOfCurrentChoice() == 0;
       }
       
       override public function destroy() : void

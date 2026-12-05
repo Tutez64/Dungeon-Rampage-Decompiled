@@ -607,8 +607,8 @@ package UI.Inventory.Chests
             while(j <= 5)
             {
                powerStarMC = mItemInfoCardMC.pet_stats.pet_stats_power.getChildByName("star" + j.toString());
-               defenseStarMC = mItemInfoCardMC.pet_stats.pet_stats_power.getChildByName("star" + j.toString());
-               speedStarMC = mItemInfoCardMC.pet_stats.pet_stats_power.getChildByName("star" + j.toString());
+               defenseStarMC = mItemInfoCardMC.pet_stats.pet_stats_defense.getChildByName("star" + j.toString());
+               speedStarMC = mItemInfoCardMC.pet_stats.pet_stats_speed.getChildByName("star" + j.toString());
                powerStarMC.visible = gmPet.AttackRating >= j;
                defenseStarMC.visible = gmPet.DefenseRating >= j;
                speedStarMC.visible = gmPet.SpeedRating >= j;

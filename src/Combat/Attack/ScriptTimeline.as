@@ -350,6 +350,7 @@ package Combat.Attack
          var _loc1_:uint = 0;
          mIsPlaying = false;
          stopAllActions();
+         releaseContinuousCollisions();
          if(mStopCallback != null)
          {
             mStopCallback();
@@ -530,7 +531,7 @@ package Combat.Attack
          mCurrentGMAttack = null;
          mCurrentCombatResult = null;
          mCurrentAttacker = null;
-         mContinuousCollisions.clear();
+         releaseContinuousCollisions();
          mContinuousCollisions = null;
          mManagedEffects.clear();
          mManagedEffects = null;
@@ -553,7 +554,33 @@ package Combat.Attack
       
       public function addContinuousCollision(collTA:ColliderTimelineAction) : void
       {
+         var _loc2_:IListIterator = mContinuousCollisions.iterator() as IListIterator;
+         while(_loc2_.hasNext())
+         {
+            if(_loc2_.next() == collTA)
+            {
+               return;
+            }
+         }
          mContinuousCollisions.add(collTA);
+      }
+      
+      private function releaseContinuousCollisions() : void
+      {
+         if(mRemovalContinuous != null)
+         {
+            mRemovalContinuous.clear();
+         }
+         if(mContinuousCollisions == null || mContinuousCollisions.size == 0)
+         {
+            return;
+         }
+         var _loc1_:IListIterator = mContinuousCollisions.iterator() as IListIterator;
+         mContinuousCollisions.clear();
+         while(_loc1_.hasNext())
+         {
+            (_loc1_.next() as ColliderTimelineAction).releaseCollider();
+         }
       }
       
       public function processContinuousCollision() : void

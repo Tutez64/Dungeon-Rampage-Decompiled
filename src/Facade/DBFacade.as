@@ -23,7 +23,6 @@ package Facade
    import Config.ServiceDiscoveryLoader;
    import Config.ServiceDiscoveryReadyEvent;
    import DistributedObjects.DistributedObjectManager;
-   import Effects.CustomSkinVisualsOverrideHandler;
    import Effects.EffectPool;
    import Events.ManagersLoadedEvent;
    import GameMasterDictionary.GameMaster;
@@ -145,8 +144,6 @@ package Facade
       
       protected var mMenuNavigationController:MenuNavigationController;
       
-      protected var mCustomSkinVisualsOverrideHandler:CustomSkinVisualsOverrideHandler;
-      
       protected var mSettingsModel:SettingsModel;
       
       private var mDisplayTimingSettings:DisplayTimingSettings;
@@ -242,6 +239,8 @@ package Facade
       public var mSteamAvatarUrl:String;
       
       private var mSteamInputManager:SteamInputManager;
+      
+      private var mMainLoopRunning:Boolean = false;
       
       public var mAdditionalConfigFilesToLoad:Array = [];
       
@@ -441,7 +440,6 @@ package Facade
          NODE_RULES = uint(getSplitTestBoolean("NODE_UNLOCK_GLOBAL",false));
          environmentPrefix = dbConfigManager.getConfigString("EnvironmentPrefix","u");
          mMenuNavigationController = new MenuNavigationController(this);
-         mCustomSkinVisualsOverrideHandler = new CustomSkinVisualsOverrideHandler(this);
       }
       
       private function localeAvailable() : void
@@ -454,6 +452,17 @@ package Facade
             mPendingServiceDiscoveryEvent = null;
             mEventComponent.dispatchEvent(_loc1_);
          }
+      }
+      
+      override public function run() : void
+      {
+         super.run();
+         mMainLoopRunning = true;
+      }
+      
+      public function get mainLoopRunning() : Boolean
+      {
+         return mMainLoopRunning;
       }
       
       override public function mainLoop(event:Event) : void
@@ -1413,11 +1422,6 @@ package Facade
       public function get menuNavigationController() : MenuNavigationController
       {
          return mMenuNavigationController;
-      }
-      
-      public function get customSkinVisualsOverrideHandler() : CustomSkinVisualsOverrideHandler
-      {
-         return mCustomSkinVisualsOverrideHandler;
       }
       
       public function get keyBindings() : KeyBindings

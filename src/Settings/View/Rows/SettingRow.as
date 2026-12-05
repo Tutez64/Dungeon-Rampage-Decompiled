@@ -111,6 +111,11 @@ package Settings.View.Rows
       {
       }
       
+      public function get leftLeavesPanel() : Boolean
+      {
+         return true;
+      }
+      
       protected function updateDescription() : void
       {
          if(mDescriptionLabel == null)

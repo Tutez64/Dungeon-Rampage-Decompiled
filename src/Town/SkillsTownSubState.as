@@ -3,6 +3,7 @@ package Town
    import Brain.Event.EventComponent;
    import Events.DBAccountResponseEvent;
    import Facade.DBFacade;
+   import Facade.Locale;
    import UI.Skills.UISkills;
    
    public class SkillsTownSubState extends TownSubState
@@ -52,6 +53,7 @@ package Town
             mUISkills.refresh(false);
          });
          mTownStateMachine.townHeader.showCloseButton(true);
+         mTownStateMachine.townHeader.title = Locale.getString("COLISEUM_HEADER");
          super.resetHeaderLinks();
          setupHeaderLinks();
          mDBFacade.menuNavigationController.pushNewLayer("SKILLS_MENU",mTownStateMachine.townHeader.determineCallback,mTownStateMachine.townHeader.closeButton,mTownStateMachine.townHeader.closeButton,mUISkills.selectPreviousHero,mUISkills.selectNextHero);

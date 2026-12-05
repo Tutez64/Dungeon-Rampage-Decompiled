@@ -74,6 +74,7 @@ package Actor
          for each(var _loc5_:MovieClip in [mBubbleSmall,mBubbleMedium,mBubbleMediumScaledDown,mBubbleLargeScaledDown])
          {
             mAuthoredSizes[_loc5_] = Number(TextField(_loc5_.chatMessage).defaultTextFormat.size);
+            TextUtil.addSteamDeckLetterSpacing(_loc5_.chatMessage);
          }
          if(mTypingClip)
          {

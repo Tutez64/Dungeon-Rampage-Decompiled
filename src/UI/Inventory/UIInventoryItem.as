@@ -38,6 +38,8 @@ package UI.Inventory
       
       private var mClickedCallback:Function;
       
+      private var mMenuSelectedCallback:Function;
+      
       private var mDragDelay:uint;
       
       private var mDragDelayTask:Task;
@@ -52,12 +54,13 @@ package UI.Inventory
       
       private var mRenderer:MovieClipRenderer;
       
-      public function UIInventoryItem(dbFacade:DBFacade, parentSlot:MovieClip, templateClass:Class, tooltipClass:Class, clickedCallback:Function)
+      public function UIInventoryItem(dbFacade:DBFacade, parentSlot:MovieClip, templateClass:Class, tooltipClass:Class, clickedCallback:Function, menuSelectedCallback:Function = null)
       {
          super(dbFacade,new templateClass());
          mDBFacade = dbFacade;
          mParentSlot = parentSlot;
          mClickedCallback = clickedCallback;
+         mMenuSelectedCallback = menuSelectedCallback;
          mAssetLoadingComponent = new AssetLoadingComponent(mDBFacade);
          mParentSlot.addChild(mRoot);
          mIcon = mRoot.icon;
@@ -95,12 +98,22 @@ package UI.Inventory
             mLogicalWorkComponent.destroy();
          }
          mPressCallback = null;
+         mMenuSelectedCallback = null;
          if(mWeaponTooltip)
          {
             mWeaponTooltip.destroy();
          }
          mDBFacade = null;
          super.destroy();
+      }
+      
+      override public function onSelected(fromController:Boolean = false) : void
+      {
+         super.onSelected(fromController);
+         if(mMenuSelectedCallback != null)
+         {
+            mMenuSelectedCallback(this);
+         }
       }
       
       public function set info(info:InventoryBaseInfo) : void

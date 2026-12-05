@@ -24,9 +24,8 @@ package Effects
       override protected function reset(poolable:IPoolable, parameters:Array) : void
       {
          var _loc3_:EffectGameObject = poolable as EffectGameObject;
-         _loc3_.setAssetLoadedCallback(parameters[3]);
-         _loc3_.setIconInsert(parameters[4]);
-         var _loc4_:Number = Number(parameters.length > 5 ? parameters[5] : 1);
+         _loc3_.setIconInsert(parameters[3]);
+         var _loc4_:Number = Number(parameters.length > 4 ? parameters[4] : 1);
          EffectView(_loc3_.view).setPlayRate(_loc4_);
       }
       
@@ -35,10 +34,9 @@ package Effects
          var _loc4_:DBFacade = parameters[0];
          var _loc3_:String = parameters[1];
          var _loc6_:String = parameters[2];
-         var _loc7_:Function = parameters[3];
-         var _loc5_:EffectIconInsert = parameters[4];
-         var _loc8_:Number = Number(parameters.length > 5 ? parameters[5] : 1);
-         var _loc2_:EffectGameObject = new EffectGameObject(_loc4_,_loc3_,_loc6_,_loc8_,0,_loc7_,_loc5_);
+         var _loc5_:EffectIconInsert = parameters[3];
+         var _loc7_:Number = Number(parameters.length > 4 ? parameters[4] : 1);
+         var _loc2_:EffectGameObject = new EffectGameObject(_loc4_,_loc3_,_loc6_,_loc7_,0,_loc5_);
          MemoryTracker.track(_loc2_,"EffectGameObject \'" + _loc3_ + ":" + _loc6_ + "\' - created in EffectPool.construct()","pool");
          return _loc2_;
       }

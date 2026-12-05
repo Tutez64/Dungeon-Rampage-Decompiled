@@ -31,6 +31,12 @@ package Brain.UI
          super.destroy();
       }
       
+      public function setTrackSize(sliderWidth:Number, sliderHeight:Number) : void
+      {
+         mSliderWidth = sliderWidth;
+         mSliderHeight = sliderHeight;
+      }
+      
       public function set slideCallback(value:Function) : void
       {
          mSlideCallback = value;

@@ -2,12 +2,14 @@ package Actor.Buffs
 {
    import Actor.ActorGameObject;
    import Actor.ActorView;
+   import Brain.GameObject.GameObject;
    import Brain.Render.Tweens.TweenHandle;
    import Brain.Utils.MemoryTracker;
    import Facade.DBFacade;
    import Floor.FloorObject;
    import Floor.FloorView;
    import GameMasterDictionary.GMBuff;
+   import GameMasterDictionary.GMSkinVisualOverride;
    import GameMasterDictionary.StatVector;
    
    public class BuffGameObject extends FloorObject
@@ -25,7 +27,7 @@ package Actor.Buffs
       
       public var buffId:uint;
       
-      public var swfPath:String;
+      public var atlasPath:String;
       
       public var className:String;
       
@@ -41,16 +43,37 @@ package Actor.Buffs
          mParentView = actorView;
          buffId = id;
          mData = facade.gameMaster.buffById.itemFor(buffId);
-         this.swfPath = DBFacade.buildFullDownloadPath(mData.VFXFilepath);
+         var _loc7_:String = mData.VFXAtlasPath;
          this.className = mData.VFX;
-         if(this.className)
+         var _loc8_:GMSkinVisualOverride = attackerVisualOverride(facade,attackerId,this.className);
+         if(_loc8_)
          {
-            this.className = facade.customSkinVisualsOverrideHandler.customSkinVFXVisualsOverrider(mData.VFX,attackerId);
+            this.className = _loc8_.To;
+            if(_loc8_.hasAtlasPath())
+            {
+               _loc7_ = _loc8_.ToAtlasPath;
+            }
          }
+         this.atlasPath = DBFacade.buildFullDownloadPath(_loc7_);
          this.deltaValues = mData.DeltaValues;
          this.mSortLayer = mData.SortLayer;
          super(facade,remoteId);
          position = mActorGameObject.position;
+      }
+      
+      private static function attackerVisualOverride(facade:DBFacade, attackerId:uint, vfx:String) : GMSkinVisualOverride
+      {
+         if(attackerId == 0 || !vfx)
+         {
+            return null;
+         }
+         var _loc4_:GameObject = facade.gameObjectManager.getReferenceFromId(attackerId);
+         var _loc5_:ActorGameObject = _loc4_ as ActorGameObject;
+         if(!_loc5_ || !_loc5_.gmSkin)
+         {
+            return null;
+         }
+         return _loc5_.gmSkin.visualOverride(GMSkinVisualOverride.CHANNEL_BUFF_VFX,vfx);
       }
       
       override public function destroy() : void

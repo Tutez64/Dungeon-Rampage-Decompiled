@@ -133,7 +133,7 @@ package UI.Hud
       
       private function removeSpecialActor(event:ActorLifetimeEvent) : void
       {
-         mSpecialActorsMap.remove(event.actorId);
+         mSpecialActorsMap.removeKey(event.actorId);
       }
       
       public function update(gameClock:GameClock) : void

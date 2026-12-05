@@ -72,56 +72,57 @@ package Effects
          return release;
       }
       
-      public function playLerpedEffect(swfPath:String, className:String, positionOffset:Vector3D, parentObject:FloorObject = null, lerpToActor:ActorGameObject = null, lerpSpeed:Number = 1, lerpGlowColor:uint = 13369344, behindAvatar:Boolean = false, scale:Number = 1, rotation:Number = 0, rotationX:Number = 0, rotationY:Number = 0, rotationZ:Number = 0, loop:Boolean = false, layerName:String = "sorted", isManaged:Boolean = false, playRate:Number = 1, assetLoadedCallback:Function = null) : void
+      public function playLerpedEffect(atlasPath:String, className:String, positionOffset:Vector3D, parentObject:FloorObject = null, lerpToActor:ActorGameObject = null, lerpSpeed:Number = 1, lerpGlowColor:uint = 13369344, behindAvatar:Boolean = false, scale:Number = 1, rotation:Number = 0, rotationX:Number = 0, rotationY:Number = 0, rotationZ:Number = 0, loop:Boolean = false, layerName:String = "sorted", isManaged:Boolean = false, playRate:Number = 1) : void
       {
          if(parentObject == null || !parentObject.hasPosition)
          {
             return;
          }
-         var _loc19_:LerpEffectGameObject = new LerpEffectGameObject(mDBFacade,swfPath,className,playRate,0,assetLoadedCallback,lerpToActor,lerpSpeed,lerpGlowColor);
-         MemoryTracker.track(_loc19_,"LerpEffectGameObject \'" + swfPath + ":" + className + "\' - created in EffectManager.playLerpedEffect()","pool");
-         _loc19_.view.root.scaleX = _loc19_.view.root.scaleY = _loc19_.view.root.scaleZ = scale;
-         _loc19_.position = parentObject.position.add(positionOffset);
-         _loc19_.layer = SceneGraphManager.getLayerFromName(layerName);
-         _loc19_.view.addToStage();
-         EffectView(_loc19_.view).play(true,null);
+         var _loc18_:LerpEffectGameObject = new LerpEffectGameObject(mDBFacade,atlasPath,className,playRate,0,lerpToActor,lerpSpeed,lerpGlowColor);
+         MemoryTracker.track(_loc18_,"LerpEffectGameObject \'" + atlasPath + ":" + className + "\' - created in EffectManager.playLerpedEffect()","pool");
+         _loc18_.view.root.scaleX = _loc18_.view.root.scaleY = _loc18_.view.root.scaleZ = scale;
+         _loc18_.position = parentObject.position.add(positionOffset);
+         _loc18_.layer = SceneGraphManager.getLayerFromName(layerName);
+         _loc18_.view.addToStage();
+         EffectView(_loc18_.view).play(true,null);
       }
       
-      public function playEffect(swfPath:String, className:String, position:Vector3D, parentObject:FloorObject = null, behindAvatar:Boolean = false, scale:Number = 1, rotation:Number = 0, rotationX:Number = 0, rotationY:Number = 0, rotationZ:Number = 0, loop:Boolean = false, layerName:String = "sorted", isManaged:Boolean = false, playRate:Number = 1, assetLoadedCallback:Function = null, iconInsert:EffectIconInsert = null, fallbackCategory:String = null) : uint
+      public function playEffect(atlasPath:String, className:String, position:Vector3D, parentObject:FloorObject = null, behindAvatar:Boolean = false, scale:Number = 1, rotation:Number = 0, rotationX:Number = 0, rotationY:Number = 0, rotationZ:Number = 0, loop:Boolean = false, layerName:String = "sorted", isManaged:Boolean = false, playRate:Number = 1, iconInsert:EffectIconInsert = null, fallbackCategory:String = null) : uint
       {
-         var _loc18_:EffectGameObject = null;
+         var _loc17_:EffectGameObject = null;
          var _loc19_:Function = null;
          if(isManaged)
          {
-            _loc18_ = new EffectGameObject(mDBFacade,swfPath,className,playRate,0,assetLoadedCallback,iconInsert,fallbackCategory);
-            MemoryTracker.track(_loc18_,"EffectGameObject \'" + swfPath + ":" + className + "\' - created in EffectManager.playEffect()","pool");
+            _loc17_ = new EffectGameObject(mDBFacade,atlasPath,className,playRate,0,iconInsert,fallbackCategory);
+            MemoryTracker.track(_loc17_,"EffectGameObject \'" + atlasPath + ":" + className + "\' - created in EffectManager.playEffect()","pool");
          }
          else
          {
-            _loc18_ = mDBFacade.effectPool.checkout(mDBFacade,swfPath,className,assetLoadedCallback,iconInsert,playRate) as EffectGameObject;
-            _loc19_ = createPooledEffectRelease(_loc18_,mDBFacade.effectPool,mOutstandingEffects);
+            _loc17_ = mDBFacade.effectPool.checkout(mDBFacade,atlasPath,className,iconInsert,playRate) as EffectGameObject;
+            _loc19_ = createPooledEffectRelease(_loc17_,mDBFacade.effectPool,mOutstandingEffects);
          }
-         _loc18_.view.root.scaleX = _loc18_.view.root.scaleY = _loc18_.view.root.scaleZ = scale;
-         _loc18_.rotation = rotation;
-         _loc18_.view.rotationX = rotationX;
-         _loc18_.view.rotationY = rotationY;
-         _loc18_.view.rotationZ = rotationZ;
-         _loc18_.position = position;
+         _loc17_.view.root.scaleX = _loc17_.view.root.scaleY = _loc17_.view.root.scaleZ = scale;
+         _loc17_.rotation = rotation;
+         _loc17_.view.rotationX = rotationX;
+         _loc17_.view.rotationY = rotationY;
+         _loc17_.view.rotationZ = rotationZ;
+         _loc17_.position = position;
          if(parentObject)
          {
-            EffectView(_loc18_.view).attachToParent(parentObject.view.root,behindAvatar);
+            EffectView(_loc17_.view).attachToParent(parentObject.view.root,behindAvatar);
          }
          else
          {
-            _loc18_.layer = SceneGraphManager.getLayerFromName(layerName);
-            _loc18_.view.addToStage();
+            _loc17_.layer = SceneGraphManager.getLayerFromName(layerName);
+            _loc17_.view.addToStage();
          }
-         EffectView(_loc18_.view).play(loop,_loc19_);
+         var _loc18_:uint = _loc17_.id;
+         EffectView(_loc17_.view).play(loop,_loc19_);
          if(isManaged)
          {
-            mManagedEffects.add(_loc18_.id,_loc18_);
+            mManagedEffects.add(_loc18_,_loc17_);
          }
-         return _loc18_.id;
+         return _loc18_;
       }
       
       public function playSoundEffect(soundSwfPath:String, soundName:String) : void

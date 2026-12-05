@@ -210,19 +210,18 @@ package Settings
       
       private function rebuildNavigation() : void
       {
-         var _loc4_:int = 0;
+         var _loc3_:int = 0;
          if(mTabs == null || mTabs.buttons.length == 0)
          {
             return;
          }
-         var _loc3_:Vector.<UIRadioButton> = mTabs.buttons;
+         var _loc2_:Vector.<UIRadioButton> = mTabs.buttons;
          var _loc1_:SettingRow = mList != null ? mList.firstRow : null;
-         var _loc2_:SettingRow = mList != null ? mList.lastRow : null;
-         _loc4_ = 0;
-         while(_loc4_ < _loc3_.length)
+         _loc3_ = 0;
+         while(_loc3_ < _loc2_.length)
          {
-            _loc3_[_loc4_].clearNavigationAndInteractions();
-            _loc4_++;
+            _loc2_[_loc3_].clearNavigationAndInteractions();
+            _loc3_++;
          }
          if(mResetButton != null)
          {
@@ -234,36 +233,57 @@ package Settings
          }
          if(mCloseButton != null)
          {
-            mCloseButton.isAbove(_loc3_[0]);
+            mCloseButton.downNavigation = _loc2_[0];
          }
-         _loc4_ = 0;
-         while(_loc4_ < _loc3_.length - 1)
+         _loc3_ = 0;
+         while(_loc3_ < _loc2_.length - 1)
          {
-            _loc3_[_loc4_].isAbove(_loc3_[_loc4_ + 1]);
-            _loc4_++;
+            _loc2_[_loc3_].isAbove(_loc2_[_loc3_ + 1]);
+            _loc3_++;
          }
          if(mResetButton != null)
          {
-            _loc3_[_loc3_.length - 1].isAbove(mResetButton);
+            _loc2_[_loc2_.length - 1].isAbove(mResetButton);
+         }
+         var _loc4_:UIObject = mResetButton ?? _loc2_[_loc2_.length - 1];
+         if(_loc4_ != _loc2_[0])
+         {
+            _loc4_.isAbove(_loc2_[0]);
          }
          if(_loc1_ != null)
          {
-            _loc4_ = 0;
-            while(_loc4_ < _loc3_.length)
+            _loc3_ = 0;
+            while(_loc3_ < _loc2_.length)
             {
-               _loc3_[_loc4_].rightNavigation = _loc1_;
-               _loc4_++;
+               _loc2_[_loc3_].rightNavigation = _loc1_;
+               _loc3_++;
             }
             if(mResetButton != null)
             {
                mResetButton.rightNavigation = _loc1_;
             }
-            _loc1_.upNavigation = mTabs.selectedButton;
          }
-         if(_loc2_ != null && mResetButton != null)
+         if(mList != null)
          {
-            _loc2_.downNavigation = mResetButton;
+            mList.exitTarget = mTabs.selectedButton;
          }
+      }
+      
+      override protected function getNavigationExitCallback() : Function
+      {
+         return onNavigationExit;
+      }
+      
+      private function onNavigationExit() : void
+      {
+         var _loc2_:UIObject = mDBFacade.menuNavigationController.focusedUiObject;
+         var _loc1_:UIObject = mTabs != null ? mTabs.selectedButton : null;
+         if(_loc2_ != null && _loc1_ != null && !isRailObject(_loc2_))
+         {
+            mDBFacade.menuNavigationController.setFocusedUiObject(_loc1_);
+            return;
+         }
+         handleInputCalledClosed();
       }
       
       private function isRailObject(uiObject:UIObject) : Boolean

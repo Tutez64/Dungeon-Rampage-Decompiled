@@ -136,6 +136,22 @@ package UI.Modifiers
          mToolTip.hide();
       }
       
+      public function showTooltip() : void
+      {
+         if(mToolTip)
+         {
+            mToolTip.show();
+         }
+      }
+      
+      public function hideTooltip() : void
+      {
+         if(mToolTip)
+         {
+            mToolTip.hide();
+         }
+      }
+      
       public function destroy() : void
       {
          if(mParentMC.modifier_icon_frame)

@@ -652,23 +652,20 @@ package UI.Skills
          var _loc1_:Vector.<GMOffer> = mDBFacade.gameMaster.Offers;
          for each(var _loc4_:GMHero in mDBFacade.gameMaster.Heroes)
          {
-            if(!(_loc4_.Hidden && !mDBFacade.dbConfigManager.getConfigBoolean("want_hidden_heroes",false)))
+            mHeroIds.push(_loc4_.Id);
+            _loc3_ = 0;
+            while(_loc3_ < _loc1_.length)
             {
-               mHeroIds.push(_loc4_.Id);
-               _loc3_ = 0;
-               while(_loc3_ < _loc1_.length)
+               _loc2_ = _loc1_[_loc3_];
+               if(_loc2_.Tab == "HERO" && _loc2_.Location == "STORE" && !_loc2_.IsBundle && !_loc2_.SaleTargetOffer && !_loc2_.IsCoinAltOffer)
                {
-                  _loc2_ = _loc1_[_loc3_];
-                  if(_loc2_.Tab == "HERO" && _loc2_.Location == "STORE" && !_loc2_.IsBundle && !_loc2_.SaleTargetOffer && !_loc2_.IsCoinAltOffer)
+                  if(_loc2_.Details[0].HeroId == _loc4_.Id)
                   {
-                     if(_loc2_.Details[0].HeroId == _loc4_.Id)
-                     {
-                        mHeroOffers.add(_loc4_.Id,_loc2_);
-                        break;
-                     }
+                     mHeroOffers.add(_loc4_.Id,_loc2_);
+                     break;
                   }
-                  _loc3_++;
                }
+               _loc3_++;
             }
          }
          mHeroIds.sort(heroIdSort);

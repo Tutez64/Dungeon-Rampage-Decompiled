@@ -4,7 +4,6 @@ package Dungeon
    import Box2D.Dynamics.b2FilterData;
    import Box2D.Dynamics.b2World;
    import Brain.Logger.Logger;
-   import Brain.SceneGraph.SceneGraphComponent;
    import Collections.IIterator;
    import Collections.Set;
    import Collision.LocalHeroProximitySensor;
@@ -13,6 +12,7 @@ package Dungeon
    import Facade.DBFacade;
    import Floor.FloorObject;
    import Projectile.ChainProjectileGameObject;
+   import Starling.StarlingView;
    import flash.geom.Point;
    import flash.geom.Rectangle;
    import flash.geom.Vector3D;
@@ -44,15 +44,13 @@ package Dungeon
       
       private var mBounds:Rectangle;
       
-      private var mBackground:Prop;
-      
-      private var mSceneGraphComponent:SceneGraphComponent;
-      
       private var mOnStage:Boolean = false;
       
       private var mIsFiller:Boolean = false;
       
       private var mIsGeneratedFiller:Boolean = false;
+      
+      private var mBackgroundView:StarlingView;
       
       private var mLocalHeroProximitySensors:Vector.<LocalHeroProximitySensor>;
       
@@ -61,8 +59,7 @@ package Dungeon
          super(facade);
          mIsFiller = isFiller;
          mBounds = new Rectangle(0,0,900,900);
-         mSceneGraphComponent = new SceneGraphComponent(facade,"Tile");
-         mNumberOfProps = numberOfProps + 1;
+         mNumberOfProps = numberOfProps;
          mLocalHeroProximitySensors = new Vector.<LocalHeroProximitySensor>();
          checkIfFinished();
          this.init();
@@ -81,6 +78,24 @@ package Dungeon
       public function set isGeneratedFiller(value:Boolean) : void
       {
          mIsGeneratedFiller = value;
+      }
+      
+      public function set backgroundView(view:StarlingView) : void
+      {
+         mBackgroundView = view;
+         if(isDestroyed)
+         {
+            removeBackgroundView();
+         }
+      }
+      
+      private function removeBackgroundView() : void
+      {
+         if(mBackgroundView != null && mBackgroundView.parent != null)
+         {
+            mBackgroundView.removeFromParent(true);
+         }
+         mBackgroundView = null;
       }
       
       public function addBackgroundNavCollisions(backgroundJson:Object, navCollisions:Array, box2DWorld:b2World) : void
@@ -177,6 +192,7 @@ package Dungeon
       override public function destroy() : void
       {
          var _loc2_:FloorObject = null;
+         removeBackgroundView();
          var _loc1_:IIterator = mOwnedFloorObjects.iterator();
          while(_loc1_.hasNext())
          {
@@ -199,9 +215,6 @@ package Dungeon
          mActorGameObjects = null;
          mNPCGameObjects.clear();
          mNPCGameObjects = null;
-         mBackground = null;
-         mSceneGraphComponent.destroy();
-         mSceneGraphComponent = null;
          super.destroy();
       }
       
@@ -261,11 +274,6 @@ package Dungeon
          if(mPropsAdded == mNumberOfProps)
          {
          }
-      }
-      
-      public function expandBounds(floorObject:FloorObject) : void
-      {
-         expandBoundsRect(floorObject.view.root.getBounds(mFacade.sceneGraphManager.worldTransformNode));
       }
       
       public function expandBoundsRect(rect:Rectangle) : void
@@ -328,22 +336,6 @@ package Dungeon
          checkIfFinished();
       }
       
-      public function set background(backgroundProp:Prop) : void
-      {
-         mBackground = backgroundProp;
-         if(mOnStage)
-         {
-            mSceneGraphComponent.addChildAt(mBackground.view.root,5,0);
-         }
-         mPropsAdded = mPropsAdded + 1;
-         checkIfFinished();
-      }
-      
-      public function get background() : Prop
-      {
-         return mBackground;
-      }
-      
       public function addToStage() : void
       {
          var _loc2_:FloorObject = null;
@@ -363,10 +355,6 @@ package Dungeon
             {
                _loc2_.view.addToStage();
             }
-         }
-         if(mBackground)
-         {
-            mBackground.view.root.parent.setChildIndex(mBackground.view.root,0);
          }
          mOnStage = true;
       }

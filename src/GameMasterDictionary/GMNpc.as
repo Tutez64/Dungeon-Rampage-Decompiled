@@ -6,9 +6,9 @@ package GameMasterDictionary
    public class GMNpc extends GMActor
    {
       
-      public var ViolentDeathFilePath:String;
-      
       public var ViolentDeathClassName:String;
+      
+      public var ViolentDeathAtlasPath:String;
       
       public var UseTeleportAI:Boolean;
       
@@ -109,7 +109,7 @@ package GameMasterDictionary
             PermCorpse = Boolean(jsonAsset.PermCorpse);
             ArchwayAlpha = Boolean(jsonAsset.ArchwayAlpha);
             ViolentDeathClassName = jsonAsset.ViolentDeathClassName;
-            ViolentDeathFilePath = jsonAsset.ViolentDeathFilePath;
+            ViolentDeathAtlasPath = jsonAsset.ViolentDeathAtlasPath;
             BlockingDotProduct = Number(jsonAsset.BlockingDotProduct);
             ShowHealNumbers = Boolean(jsonAsset.ShowHealNumbers);
          }

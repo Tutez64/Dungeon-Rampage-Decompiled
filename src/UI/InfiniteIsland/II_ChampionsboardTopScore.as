@@ -28,7 +28,7 @@ package UI.InfiniteIsland
          {
             mWeaponsJson.push(null);
          }
-         if(weapon1 != null)
+         if(weapon2 != null)
          {
             mWeaponsJson.push(JsonCodec.decode(weapon2));
          }
@@ -36,7 +36,7 @@ package UI.InfiniteIsland
          {
             mWeaponsJson.push(null);
          }
-         if(weapon1 != null)
+         if(weapon3 != null)
          {
             mWeaponsJson.push(JsonCodec.decode(weapon3));
          }

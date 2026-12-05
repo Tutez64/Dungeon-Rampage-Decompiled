@@ -2,21 +2,15 @@ package Combat.Attack
 {
    import Actor.ActorGameObject;
    import Actor.ActorView;
-   import Brain.AssetRepository.AssetLoadingComponent;
-   import Brain.AssetRepository.SwfAsset;
-   import Brain.Logger.Logger;
    import DistributedObjects.DistributedDungeonFloor;
    import Effects.EffectIconInsert;
    import Facade.DBFacade;
-   import flash.display.MovieClip;
    import flash.geom.Vector3D;
    
    public class PlayEffectTimelineAction extends AttackTimelineAction
    {
       
       public static const TYPE:String = "effect";
-      
-      protected var mAssetLoadingComponent:AssetLoadingComponent;
       
       protected var mDistributedDungeonFloor:DistributedDungeonFloor;
       
@@ -56,10 +50,6 @@ package Combat.Attack
       
       protected var mInsertIconName:String;
       
-      protected var mInsertIconClip:MovieClip;
-      
-      protected var mInsertParentClip:MovieClip;
-      
       protected var mDoIconInsert:Boolean;
       
       public var mManaged:Boolean;
@@ -94,11 +84,6 @@ package Combat.Attack
          mInsertIconPath = insertIconPath;
          mInsertIconName = insertIconName;
          mDoIconInsert = mInsertParentName != null && mInsertIconPath != null && mInsertIconName != null;
-         if(mDoIconInsert)
-         {
-            mAssetLoadingComponent = new AssetLoadingComponent(mDBFacade);
-            mAssetLoadingComponent.getSwfAsset(DBFacade.buildFullDownloadPath(mInsertIconPath),iconAssetLoaded(this));
-         }
       }
       
       public static function buildFromJson(actorGameObject:ActorGameObject, actorView:ActorView, dbFacade:DBFacade, actionObj:Object) : PlayEffectTimelineAction
@@ -109,65 +94,9 @@ package Combat.Attack
       override public function destroy() : void
       {
          mDistributedDungeonFloor = null;
-         mInsertIconClip = null;
          mInsertParentName = "";
          mInsertIconName = "";
          super.destroy();
-         if(mAssetLoadingComponent != null)
-         {
-            mAssetLoadingComponent.destroy();
-            mAssetLoadingComponent = null;
-         }
-      }
-      
-      protected function TryInsertClipIntoEffect() : void
-      {
-         var _loc1_:MovieClip = null;
-         if(mInsertIconClip != null && mInsertParentClip != null)
-         {
-            if(mInsertParentClip.getChildByName(mInsertParentName) == null)
-            {
-               Logger.warn("mInsertParentClip.getChildByName( " + mInsertParentClip + " ) == null");
-               return;
-            }
-            _loc1_ = MovieClip(mInsertParentClip.getChildByName(mInsertParentName));
-            if(_loc1_ == null)
-            {
-               Logger.warn("parentNameMovieClip == null");
-               return;
-            }
-            while(_loc1_.numChildren > 0)
-            {
-               _loc1_.removeChildAt(0);
-            }
-            _loc1_.addChild(mInsertIconClip);
-         }
-      }
-      
-      private function iconAssetLoaded(timeline_action:PlayEffectTimelineAction) : Function
-      {
-         return function(param1:SwfAsset):void
-         {
-            var _loc2_:Class = param1.getClass(timeline_action.mInsertIconName);
-            if(_loc2_ == null)
-            {
-               Logger.error("Unable to find class: " + timeline_action.mInsertIconName);
-               return;
-            }
-            timeline_action.mInsertIconClip = new _loc2_();
-            timeline_action.mInsertIconClip.mouseChildren = false;
-            timeline_action.mInsertIconClip.mouseEnabled = false;
-            timeline_action.TryInsertClipIntoEffect();
-         };
-      }
-      
-      protected function assetLoadedCallback(timeline_action:PlayEffectTimelineAction) : Function
-      {
-         return function(param1:MovieClip):void
-         {
-            timeline_action.mInsertParentClip = param1;
-            timeline_action.TryInsertClipIntoEffect();
-         };
       }
       
       public function calculateHeadingOffset(offset:Number, heading:Number, actorPosition:Vector3D, angleAddition:Number = 0) : Vector3D
@@ -253,7 +182,7 @@ package Combat.Attack
          }
          var _loc3_:Vector3D = calculatePositionBasedOnOffsets(timeline.targetActor);
          var _loc4_:EffectIconInsert = mDoIconInsert ? new EffectIconInsert(mInsertIconPath,mInsertIconName,mInsertParentName) : null;
-         var _loc5_:uint = mActorGameObject.distributedDungeonFloor.effectManager.playEffect(DBFacade.buildFullDownloadPath(mEffectPath),mEffectName,_loc3_,_loc2_,mBehindAvatar,mScale,0,0,0,0,false,mLayer,mManaged,mPlayRate,mDoIconInsert ? assetLoadedCallback(this) : null,_loc4_);
+         var _loc5_:uint = mActorGameObject.distributedDungeonFloor.effectManager.playEffect(DBFacade.buildFullDownloadPath(mEffectPath),mEffectName,_loc3_,_loc2_,mBehindAvatar,mScale,0,0,0,0,false,mLayer,mManaged,mPlayRate,_loc4_);
          if(mManaged)
          {
             timeline.mManagedEffects.add(_loc5_);

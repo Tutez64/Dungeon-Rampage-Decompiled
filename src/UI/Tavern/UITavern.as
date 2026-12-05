@@ -198,7 +198,7 @@ package UI.Tavern
          Locale.setText(mStoryInfoClip.speed_label,"TAVERN_SPEED_LABEL");
          mCharacterInfoClip = mTavernInfoClip.character_info;
          mCharacterInfoClip.visible = true;
-         Locale.setText(mCharacterInfoClip.weapon_types_text,"TAVERN_USABLE_WEAPON_TYPES_LABEL");
+         Locale.setText(mCharacterInfoClip.weapon_types_text,"TAVERN_WEAPON_DROP_RATES_LABEL");
          mSkinInfoClip = mRootMovieClip.UI_town_tavern_body.UI_town_tavern_skin;
          mSkinNameLabel = mSkinInfoClip.skin_name_text;
          mSkinNotAvailableLabel = mSkinInfoClip.label_not_available;
@@ -354,23 +354,20 @@ package UI.Tavern
          var _loc1_:Vector.<GMOffer> = mDBFacade.gameMaster.Offers;
          for each(var _loc4_:GMHero in mDBFacade.gameMaster.Heroes)
          {
-            if(!(_loc4_.Hidden && !mDBFacade.dbConfigManager.getConfigBoolean("want_hidden_heroes",false)))
+            mHeroIds.push(_loc4_.Id);
+            _loc3_ = 0;
+            while(_loc3_ < _loc1_.length)
             {
-               mHeroIds.push(_loc4_.Id);
-               _loc3_ = 0;
-               while(_loc3_ < _loc1_.length)
+               _loc2_ = _loc1_[_loc3_];
+               if(_loc2_.Tab == "HERO" && _loc2_.Location == "STORE" && !_loc2_.IsBundle && !_loc2_.SaleTargetOffer && !_loc2_.IsCoinAltOffer)
                {
-                  _loc2_ = _loc1_[_loc3_];
-                  if(_loc2_.Tab == "HERO" && _loc2_.Location == "STORE" && !_loc2_.IsBundle && !_loc2_.SaleTargetOffer && !_loc2_.IsCoinAltOffer)
+                  if(_loc2_.Details[0].HeroId == _loc4_.Id)
                   {
-                     if(_loc2_.Details[0].HeroId == _loc4_.Id)
-                     {
-                        mHeroOffers.add(_loc4_.Id,_loc2_);
-                        break;
-                     }
+                     mHeroOffers.add(_loc4_.Id,_loc2_);
+                     break;
                   }
-                  _loc3_++;
                }
+               _loc3_++;
             }
          }
          mHeroIds.sort(heroIdSort);
@@ -1123,10 +1120,11 @@ package UI.Tavern
          var masterType:GMWeaponMastertype;
          var masterTypeString:String;
          var weaponIconIndex:uint;
-         var weaponIconCallback:Function = function(param1:int, param2:GMWeaponMastertype):Function
+         var weaponIconCallback:Function = function(param1:int, param2:GMWeaponMastertype, param3:Number):Function
          {
             var index:int = param1;
             var subType:GMWeaponMastertype = param2;
+            var dropChance:Number = param3;
             if(subType.DontShowInTavern)
             {
                return null;
@@ -1146,10 +1144,12 @@ package UI.Tavern
                mWeaponIconsVector[index].visible = true;
                mWeaponIconsVector[index].root.bg_slot.addChild(_loc4_);
                _loc4_.name = "weaponIcon";
-               TextUtil.setText(mWeaponIconsVector[index].tooltip.title_label,GameMasterLocale.getGameMasterSubString("WEAPON_MASTERTYPE",subType.Constant).toUpperCase());
+               var _loc7_:Number = Math.round(dropChance * 1000) / 10;
+               Locale.setText(mWeaponIconsVector[index].tooltip.title_label,"TAVERN_WEAPON_DROP_RATE_TOOLTIP",{"RATE":_loc7_.toString()},1.64);
             };
          };
-         var allowedWeaponSubTypes:Vector.<String> = mDBFacade.gameMaster.heroById.itemFor(mHeroIds[index]).getAllowedWeaponSubTypes();
+         var heroId:uint = mHeroIds[index];
+         var allowedWeaponSubTypes:Vector.<String> = mDBFacade.gameMaster.heroById.itemFor(heroId).getAllowedWeaponSubTypes();
          var masterTypeVector:Vector.<GMWeaponMastertype> = new Vector.<GMWeaponMastertype>();
          for each(masterTypeString in allowedWeaponSubTypes)
          {
@@ -1190,7 +1190,7 @@ package UI.Tavern
          weaponIconIndex = 0;
          for each(masterType in masterTypeVector)
          {
-            mAssetLoadingComponent.getSwfAsset(DBFacade.buildFullDownloadPath(masterType.UISwfFilepath),weaponIconCallback(weaponIconIndex,masterType));
+            mAssetLoadingComponent.getSwfAsset(DBFacade.buildFullDownloadPath(masterType.UISwfFilepath),weaponIconCallback(weaponIconIndex,masterType,mDBFacade.gameMaster.getHeroWeaponDropChance(heroId,masterType.Constant)));
             weaponIconIndex = weaponIconIndex + 1;
             if(weaponIconIndex == mWeaponIconsVector.length)
             {

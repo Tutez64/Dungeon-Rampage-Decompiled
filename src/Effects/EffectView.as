@@ -6,14 +6,12 @@ package Effects
    import Brain.Clock.GameClock;
    import Brain.Logger.Logger;
    import Brain.Render.Layer;
-   import Brain.Render.MovieClipRenderController;
    import Brain.Starling.StarlingLayerManager;
    import Brain.WorkLoop.LayerWorkComponent;
    import Facade.DBFacade;
    import Floor.FloorView;
    import Starling.SwfFallbackDebug;
    import flash.display.DisplayObject;
-   import flash.display.MovieClip;
    import flash.display.Sprite;
    import flash.filesystem.File;
    import flash.geom.Matrix;
@@ -26,23 +24,19 @@ package Effects
       
       private var mAssetLoadingComponent:AssetLoadingComponent;
       
-      private var mEffect:MovieClip;
-      
       private var mEffectClassName:String;
       
-      private var mSwfPath:String;
+      private var mAtlasPath:String;
       
       protected var mLoop:Boolean;
       
       private var mShouldBePlaying:ShouldBePlaying;
       
-      protected var mAssetLoadedCallback:Function;
-      
       private var mPlayRate:Number = 1;
       
       private var mIconInsert:EffectIconInsert;
       
-      private var mUseStarling:Boolean;
+      private var mArtMissing:Boolean;
       
       private var mStarlingRenderer:StarlingEffectRenderer;
       
@@ -72,28 +66,25 @@ package Effects
       
       private var mLastPlayFinishedCallback:Function;
       
-      private var mSwfFallbackReason:String = "effect did not attempt the Starling path";
-      
       public var artResolvedCallback:Function;
       
-      public function EffectView(facade:DBFacade, effectGameObject:EffectGameObject, assetLoadedCallback:Function = null)
+      public var artMissingCallback:Function;
+      
+      public function EffectView(facade:DBFacade, effectGameObject:EffectGameObject)
       {
          super(facade,effectGameObject,"pool");
          mAssetLoadingComponent = new AssetLoadingComponent(mDBFacade);
          mEffectClassName = effectGameObject.className;
-         mSwfPath = effectGameObject.swfPath;
-         mAssetLoadedCallback = assetLoadedCallback;
+         mAtlasPath = effectGameObject.atlasPath;
          mIconInsert = effectGameObject.iconInsert;
-         var _loc4_:String = starlingUnavailableReason(mSwfPath);
-         if(_loc4_ == null)
+         var _loc3_:String = starlingUnavailableReason(mAtlasPath);
+         if(_loc3_ == null)
          {
-            mUseStarling = true;
             queueStarlingEffectAssets();
          }
          else
          {
-            mSwfFallbackReason = _loc4_;
-            mAssetLoadingComponent.getSwfAsset(mSwfPath,assetLoaded);
+            artMissing(_loc3_);
          }
       }
       
@@ -159,8 +150,12 @@ package Effects
          return true;
       }
       
-      private function starlingUnavailableReason(swfPath:String) : String
+      private function starlingUnavailableReason(atlasPath:String) : String
       {
+         if(!atlasPath)
+         {
+            return "no atlas path";
+         }
          if(mDBFacade.assetLoadingComponent == null)
          {
             return "no asset loading component";
@@ -169,28 +164,28 @@ package Effects
          {
             return "no Starling layer manager (Stage3D not up)";
          }
-         var _loc2_:Boolean = StarlingAssetMapper.isKnownBiome(StarlingAssetMapper.getBiomeKeyFromPath(swfPath));
-         if(!_loc2_ && StarlingAssetMapper.getActorAtlasFile(swfPath,true) == null)
+         var _loc2_:Boolean = StarlingAssetMapper.isKnownBiome(StarlingAssetMapper.getBiomeKeyFromPath(atlasPath));
+         if(!_loc2_ && StarlingAssetMapper.getActorAtlasFile(atlasPath,true) == null)
          {
-            return "no atlas folder or biome key mapped for the effect SWF path";
+            return "no atlas folder or biome key mapped for the effect path";
          }
          return null;
       }
       
       private function queueStarlingEffectAssets() : void
       {
-         var _loc1_:File = StarlingAssetMapper.getActorAtlasFile(mSwfPath,true);
+         var _loc1_:File = StarlingAssetMapper.getActorAtlasFile(mAtlasPath,true);
          if(_loc1_ != null)
          {
-            mDBFacade.assetLoadingComponent.queueStarlingAssets(StarlingAssetMapper.getActorAtlasKeyFromPath(mSwfPath),onStarlingAtlasLoaded,false,[_loc1_]);
+            mDBFacade.assetLoadingComponent.queueStarlingAssets(StarlingAssetMapper.getActorAtlasKeyFromPath(mAtlasPath),onStarlingAtlasLoaded,false,[_loc1_]);
          }
-         else if(StarlingAssetMapper.isPropLibraryPath(mSwfPath))
+         else if(StarlingAssetMapper.isPropLibraryPath(mAtlasPath))
          {
-            mDBFacade.assetLoadingComponent.queueStarlingAssetsForProps(mSwfPath,[mEffectClassName],onStarlingAtlasLoaded);
+            mDBFacade.assetLoadingComponent.queueStarlingAssetsForProps(mAtlasPath,[mEffectClassName],onStarlingAtlasLoaded);
          }
          else
          {
-            mDBFacade.assetLoadingComponent.queueStarlingAssetsForPath(mSwfPath,onStarlingAtlasLoaded);
+            mDBFacade.assetLoadingComponent.queueStarlingAssetsForPath(mAtlasPath,onStarlingAtlasLoaded);
          }
       }
       
@@ -202,7 +197,12 @@ package Effects
       
       public function get isArtLoaded() : Boolean
       {
-         return mMovieClipRenderer != null || mStarlingRenderer != null;
+         return mStarlingRenderer != null;
+      }
+      
+      public function get isArtMissing() : Boolean
+      {
+         return mArtMissing;
       }
       
       private function get fallbackCategory() : String
@@ -213,15 +213,7 @@ package Effects
       
       public function get artDurationInSeconds() : Number
       {
-         if(mStarlingRenderer != null)
-         {
-            return mStarlingRenderer.artDurationInSeconds;
-         }
-         if(mMovieClipRenderer != null)
-         {
-            return mMovieClipRenderer.durationInSeconds;
-         }
-         return 0;
+         return mStarlingRenderer != null ? mStarlingRenderer.artDurationInSeconds : 0;
       }
       
       public function setIconInsert(iconInsert:EffectIconInsert) : void
@@ -240,10 +232,6 @@ package Effects
       public function setPlayRate(val:Number) : void
       {
          mPlayRate = val;
-         if(mMovieClipRenderer)
-         {
-            mMovieClipRenderer.playRate = val;
-         }
          if(mStarlingRenderer != null)
          {
             mStarlingRenderer.setPlayRate(val);
@@ -277,6 +265,14 @@ package Effects
       
       public function play(loop:Boolean, finishedCallback:Function) : void
       {
+         if(mArtMissing)
+         {
+            if(!loop && finishedCallback != null)
+            {
+               finishedCallback();
+            }
+            return;
+         }
          mIsPlaying = true;
          mLastPlayLoop = loop;
          mLastPlayFinishedCallback = finishedCallback;
@@ -289,10 +285,6 @@ package Effects
                startStarlingSync();
             }
          }
-         else if(mMovieClipRenderer)
-         {
-            mMovieClipRenderer.play(0,loop,finishedCallback);
-         }
          else
          {
             mShouldBePlaying = new ShouldBePlaying(loop,finishedCallback);
@@ -302,7 +294,6 @@ package Effects
       public function stop() : void
       {
          mShouldBePlaying = null;
-         mAssetLoadedCallback = null;
          mIsPlaying = false;
          mLastPlayFinishedCallback = null;
          stopStarlingSync();
@@ -310,11 +301,6 @@ package Effects
          {
             mStarlingRenderer.stop();
             mStarlingRenderer.setLayer(0);
-         }
-         if(mMovieClipRenderer)
-         {
-            mMovieClipRenderer.stop();
-            mMovieClipRenderer.finishedCallback = null;
          }
          this.removeFromStage();
          if(mRoot.parent)
@@ -327,12 +313,13 @@ package Effects
       
       override public function addToStage() : void
       {
-         if(mUseStarling && mDBFacade.starlingLayerManager.getLayer(this.layer) == null)
-         {
-            fallbackToSwf("no Starling layer for layer index " + this.layer);
-         }
          mOnStage = true;
          super.addToStage();
+         if(!mArtMissing && mDBFacade.starlingLayerManager.getLayer(this.layer) == null)
+         {
+            artMissing("no Starling layer for layer index " + this.layer);
+            return;
+         }
          if(mStarlingRenderer != null)
          {
             mStarlingRenderer.setLayer(this.layer);
@@ -352,52 +339,38 @@ package Effects
       
       override public function set rotationY(rot:Number) : void
       {
-         if(mUseStarling)
-         {
-            mFlipX = rot != 0;
-         }
-         else
-         {
-            super.rotationY = rot;
-         }
+         mFlipX = rot != 0;
       }
       
       override public function get rotationY() : Number
       {
-         return mUseStarling ? (mFlipX ? 180 : 0) : super.rotationY;
+         return mFlipX ? 180 : 0;
       }
       
       override public function set rotationX(rot:Number) : void
       {
-         if(mUseStarling)
-         {
-            mRotationX = rot;
-         }
-         else
-         {
-            super.rotationX = rot;
-         }
+         mRotationX = rot;
       }
       
       override public function get rotationX() : Number
       {
-         return mUseStarling ? mRotationX : super.rotationX;
+         return mRotationX;
       }
       
       private function onStarlingAtlasLoaded() : void
       {
          var _loc5_:String = null;
          var _loc1_:ShouldBePlaying = null;
-         if(!mUseStarling || mDBFacade == null)
+         if(mArtMissing || mDBFacade == null)
          {
             return;
          }
-         var _loc2_:String = StarlingAssetMapper.getActorAtlasKeyFromPath(mSwfPath);
+         var _loc2_:String = StarlingAssetMapper.getActorAtlasKeyFromPath(mAtlasPath);
          var _loc4_:Animation = mDBFacade.assetLoadingComponent.createAnimationFromAtlas(_loc2_,mEffectClassName);
          var _loc3_:String = null;
          if(_loc4_ == null)
          {
-            _loc5_ = StarlingAssetMapper.isPropLibraryPath(mSwfPath) ? StarlingAssetMapper.getBiomeKeyFromPath(mSwfPath) : null;
+            _loc5_ = StarlingAssetMapper.isPropLibraryPath(mAtlasPath) ? StarlingAssetMapper.getBiomeKeyFromPath(mAtlasPath) : null;
             _loc4_ = mDBFacade.assetLoadingComponent.createAnimationFromAssetManager(mEffectClassName,_loc5_);
          }
          if(_loc4_ == null)
@@ -415,17 +388,14 @@ package Effects
          }
          if(_loc4_ == null)
          {
-            Logger.warnch("Starling","EffectView: no Starling effect \'" + mEffectClassName + "\' in atlas \'" + _loc2_ + "\', using SWF");
-            mSwfFallbackReason = "no Starling animation for effect class in atlas \'" + _loc2_ + "\'";
-            mUseStarling = false;
-            mAssetLoadingComponent.getSwfAsset(mSwfPath,assetLoaded);
+            artMissing("no Starling animation for effect class in atlas \'" + _loc2_ + "\'");
             return;
          }
          var _loc6_:int = resolveStarlingLayer();
          if(_loc6_ != 0 && mDBFacade.starlingLayerManager.getLayer(_loc6_) == null)
          {
             _loc4_.dispose();
-            fallbackToSwf("anchor\'s layer " + _loc6_ + " has no Starling counterpart");
+            artMissing("anchor\'s layer " + _loc6_ + " has no Starling counterpart");
             return;
          }
          mStarlingRenderer = new StarlingEffectRenderer(mDBFacade,mEffectClassName,_loc6_,_loc4_,_loc3_);
@@ -559,7 +529,7 @@ package Effects
             {
                if(mDBFacade.starlingLayerManager.getLayer(_loc5_) == null)
                {
-                  fallbackToSwf("anchor\'s layer " + _loc5_ + " has no Starling counterpart");
+                  artMissing("anchor\'s layer " + _loc5_ + " has no Starling counterpart");
                   return;
                }
                mStarlingRenderer.setLayer(_loc5_);
@@ -594,68 +564,42 @@ package Effects
          return StarlingLayerManager.resolveLayerIndex(mAnchor);
       }
       
-      private function fallbackToSwf(reason:String = null) : void
+      private function artMissing(reason:String) : void
       {
-         if(reason != null)
-         {
-            mSwfFallbackReason = reason;
-         }
-         mUseStarling = false;
+         mArtMissing = true;
          stopStarlingSync();
          if(mStarlingRenderer != null)
          {
             mStarlingRenderer.destroy();
             mStarlingRenderer = null;
          }
-         if(mIsPlaying)
+         SwfFallbackDebug.report(mDBFacade,fallbackCategory,mEffectClassName,mAtlasPath,"nothing drawn: " + reason,false);
+         var _loc2_:ShouldBePlaying = mShouldBePlaying;
+         if(_loc2_ == null && mIsPlaying)
          {
-            mShouldBePlaying = new ShouldBePlaying(mLastPlayLoop,mLastPlayFinishedCallback);
+            _loc2_ = new ShouldBePlaying(mLastPlayLoop,mLastPlayFinishedCallback);
          }
-         mAssetLoadingComponent.getSwfAsset(mSwfPath,assetLoaded);
-      }
-      
-      private function assetLoaded(swfAsset:SwfAsset) : void
-      {
-         var _loc2_:ShouldBePlaying = null;
-         var _loc3_:Class = swfAsset.getClass(mEffectClassName);
-         if(_loc3_ == null)
+         mShouldBePlaying = null;
+         mIsPlaying = false;
+         mLastPlayFinishedCallback = null;
+         if(artMissingCallback != null)
          {
-            Logger.error("Unable to find class: " + mEffectClassName);
-            return;
+            artMissingCallback();
          }
-         mEffect = new _loc3_();
-         mMovieClipRenderer = new MovieClipRenderController(mDBFacade,mEffect);
-         mMovieClipRenderer.playRate = mPlayRate;
-         if(mShouldBePlaying)
+         if(_loc2_ != null && !_loc2_.loop && _loc2_.finishedCallback != null)
          {
-            _loc2_ = mShouldBePlaying;
-            mShouldBePlaying = null;
-            mMovieClipRenderer.play(0,_loc2_.loop,_loc2_.finishedCallback);
-         }
-         SwfFallbackDebug.report(mDBFacade,fallbackCategory,mEffectClassName,mSwfPath,mSwfFallbackReason);
-         SwfFallbackDebug.applyOutline(mDBFacade,mEffect,fallbackCategory);
-         mRoot.mouseChildren = false;
-         mRoot.mouseEnabled = false;
-         mRoot.addChild(mEffect);
-         if(mAssetLoadedCallback != null)
-         {
-            mAssetLoadedCallback(mEffect);
-         }
-         if(artResolvedCallback != null)
-         {
-            artResolvedCallback();
+            _loc2_.finishedCallback();
          }
       }
       
       override public function destroy() : void
       {
          mShouldBePlaying = null;
-         mAssetLoadedCallback = null;
          artResolvedCallback = null;
+         artMissingCallback = null;
          mIconInsert = null;
          mAnchor = null;
          mSortAnchor = null;
-         mEffect = null;
          stopStarlingSync();
          if(mStarlingRenderer != null)
          {

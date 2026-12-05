@@ -323,7 +323,15 @@ package Combat
       {
          updateRecurringHits();
          doCollisions(timelineFrame);
-         mLifeTime = mLifeTime - 1;
+         if(mLifeTime > 0)
+         {
+            mLifeTime = mLifeTime - 1;
+         }
+      }
+      
+      public function expire() : void
+      {
+         mLifeTime = 0;
       }
       
       public function isAlive() : Boolean

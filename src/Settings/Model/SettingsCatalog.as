@@ -8,6 +8,7 @@ package Settings.Model
    import Settings.Model.Bindings.KeyBindingSettingBinding;
    import Settings.Model.Bindings.LogFileBinding;
    import Settings.Model.Bindings.SoundVolumeBinding;
+   import Settings.Model.Bindings.ValueBinding;
    import flash.utils.Dictionary;
    
    public class SettingsCatalog
@@ -102,8 +103,8 @@ package Settings.Model
       {
          var _loc1_:SettingsSection = section("graphics");
          _loc1_.setting("graphicsPreset").defaultsTo("quality").presetChoice("performance",GraphicsPreset.membersAt(false)).presetChoice("quality",GraphicsPreset.membersAt(true)).derivedChoice("custom");
+         _loc1_.setting("damageFloaters").defaultsTo("all").boundTo(new ValueBinding("all")).choice("none").choice("mine").choice("all").coercedBy(DamageNumbers.coerce);
          _loc1_.flag("zoom","want-zoom");
-         _loc1_.flag("damageFloaters","want-damage-floaters");
          _loc1_.flag("rarityBackgrounds","want-dynamic-rarity-backgrounds");
          _loc1_.flag("busterBackgroundFade","want-buster-background-fade");
          return _loc1_;

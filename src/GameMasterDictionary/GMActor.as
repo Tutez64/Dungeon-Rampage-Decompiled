@@ -29,17 +29,15 @@ package GameMasterDictionary
       
       public var TeleportInTimeline:String;
       
-      public var SwfFilepath:String;
-      
       public var SpriteWidth:Number;
       
       public var SpriteHeight:Number;
       
       public var Species:String;
       
-      public var SpawnEffectFilePath:String;
-      
       public var SpawnEffectClassName:String;
+      
+      public var SpawnEffectAtlasPath:String;
       
       public var Scale:Number;
       
@@ -105,6 +103,8 @@ package GameMasterDictionary
       
       public var BaseMove:Number;
       
+      public var AtlasPath:String;
+      
       public var AssetType:String;
       
       public var AssetClassName:String;
@@ -138,7 +138,7 @@ package GameMasterDictionary
             PortraitName = jsonAsset.PortraitName;
             IconSwfFilepath = jsonAsset.IconSwfFilepath;
             mIconName = jsonAsset.IconName;
-            SwfFilepath = jsonAsset.SwfFilepath;
+            AtlasPath = jsonAsset.AtlasPath;
             Description = jsonAsset.Description;
             AssetType = jsonAsset.AssetType;
             SpriteWidth = Number(jsonAsset.SpriteWidth);
@@ -159,7 +159,7 @@ package GameMasterDictionary
             DeathSound = jsonAsset.DeathSound;
             DeathVolume = Number(jsonAsset.DeathVol);
             SpawnEffectClassName = jsonAsset.SpawnEffectClassName;
-            SpawnEffectFilePath = jsonAsset.SpawnEffectFilePath;
+            SpawnEffectAtlasPath = jsonAsset.SpawnEffectAtlasPath;
             CollisionX = Number(jsonAsset.CollisionX);
             CollisionY = Number(jsonAsset.CollisionY);
             CollisionSize = Number(jsonAsset.CollisionSize);

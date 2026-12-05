@@ -71,6 +71,12 @@ package Settings.Model
          return this;
       }
       
+      public function coercedBy(coerce:Function) : SettingBuilder
+      {
+         mDefinition.coerceValue = coerce;
+         return this;
+      }
+      
       public function descriptionFrom(provider:Function) : SettingBuilder
       {
          mDefinition.descriptionKeyProvider = provider;

@@ -28,7 +28,7 @@ package Combat.Attack
             Logger.warn("Tried to execute a combat result on an actor that is not on the dungeon floor.  Actor id: " + mCombatResult.attackee.toString());
             return;
          }
-         _loc2_.ReceiveCombatResult(mCombatResult);
+         _loc2_.replayCombatResult(mCombatResult);
       }
    }
 }

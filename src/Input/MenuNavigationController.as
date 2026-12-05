@@ -61,6 +61,11 @@ package Input
          syncSteamInputActionSet();
       }
       
+      private static function isArrowKey(inputCode:int) : Boolean
+      {
+         return inputCode == 37 || inputCode == 39 || inputCode == 38 || inputCode == 40;
+      }
+      
       public function getTopUILayer() : String
       {
          return mUILayerConstants[mTopLayer];
@@ -223,7 +228,7 @@ package Input
             {
                if(Boolean(mFocusedUiObject.navigationSetToUnselectedInteraction))
                {
-                  mFocusedUiObject.navigationSetToUnselectedInteraction();
+                  (mFocusedUiObject.navigationSetToUnselectedInteraction as Function)();
                }
                mFocusedUiObject.setFocused(false);
             }
@@ -400,13 +405,11 @@ package Input
       
       private function onSteamInputButtonPressed(eventData:OnSteamInputButtonPressedEvent) : void
       {
-         for(var _loc2_:String in mSteamInputActionsToKeyCodes)
+         if(!(eventData.actionName in mSteamInputActionsToKeyCodes))
          {
-            if(mSteamInputManager.pressedAction(_loc2_))
-            {
-               onKeyPressed(mSteamInputActionsToKeyCodes[_loc2_],true);
-            }
+            return;
          }
+         onKeyPressed(mSteamInputActionsToKeyCodes[eventData.actionName],true);
       }
       
       private function onSteamInputButtonReleased(eventData:OnSteamInputButtonReleasedEvent) : void
@@ -426,6 +429,10 @@ package Input
       {
          var _loc5_:UIObject = null;
          var _loc4_:UIObject = null;
+         if(!fromController && mTopLayer > 0 && isArrowKey(inputCode))
+         {
+            mDBFacade.mouseCursorManager.hideMouseCursor(true);
+         }
          var _loc3_:String = mUILayerConstants[mTopLayer];
          if(mFocusedUiObject != null && mFocusedUiObject.root == null && inputCode != 27 && inputCode != 81 && inputCode != 69)
          {
@@ -462,12 +469,12 @@ package Input
                {
                   if(Boolean(mFocusedUiObject.leftNavigationAdditionalInteraction))
                   {
-                     mFocusedUiObject.leftNavigationAdditionalInteraction();
+                     (mFocusedUiObject.leftNavigationAdditionalInteraction as Function)();
                   }
                   setFocusedUiObject(_loc4_,fromController);
                   if(Boolean(mFocusedUiObject.navigationSelectedInteraction))
                   {
-                     mFocusedUiObject.navigationSelectedInteraction();
+                     (mFocusedUiObject.navigationSelectedInteraction as Function)();
                   }
                }
             }
@@ -478,12 +485,12 @@ package Input
                {
                   if(Boolean(mFocusedUiObject.rightNavigationAdditionalInteraction))
                   {
-                     mFocusedUiObject.rightNavigationAdditionalInteraction();
+                     (mFocusedUiObject.rightNavigationAdditionalInteraction as Function)();
                   }
                   setFocusedUiObject(_loc4_,fromController);
                   if(Boolean(mFocusedUiObject.navigationSelectedInteraction))
                   {
-                     mFocusedUiObject.navigationSelectedInteraction();
+                     (mFocusedUiObject.navigationSelectedInteraction as Function)();
                   }
                }
             }
@@ -494,12 +501,12 @@ package Input
                {
                   if(Boolean(mFocusedUiObject.upNavigationAdditionalInteraction))
                   {
-                     mFocusedUiObject.upNavigationAdditionalInteraction();
+                     (mFocusedUiObject.upNavigationAdditionalInteraction as Function)();
                   }
                   setFocusedUiObject(_loc4_,fromController);
                   if(Boolean(mFocusedUiObject.navigationSelectedInteraction))
                   {
-                     mFocusedUiObject.navigationSelectedInteraction();
+                     (mFocusedUiObject.navigationSelectedInteraction as Function)();
                   }
                }
             }
@@ -510,12 +517,12 @@ package Input
                {
                   if(Boolean(mFocusedUiObject.downNavigationAdditionalInteraction))
                   {
-                     mFocusedUiObject.downNavigationAdditionalInteraction();
+                     (mFocusedUiObject.downNavigationAdditionalInteraction as Function)();
                   }
                   setFocusedUiObject(_loc4_,fromController);
                   if(Boolean(mFocusedUiObject.navigationSelectedInteraction))
                   {
-                     mFocusedUiObject.navigationSelectedInteraction();
+                     (mFocusedUiObject.navigationSelectedInteraction as Function)();
                   }
                }
             }

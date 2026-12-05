@@ -108,67 +108,85 @@ package Combat.Weapon
          {
             return;
          }
-         for each(var _loc1_:String in mGMWeapon.AttackArray)
+         var _loc1_:Object = {};
+         for each(var _loc2_:String in mGMWeapon.AttackArray)
          {
-            if(_loc1_ == null)
+            if(_loc2_ == null)
             {
                break;
             }
-            preloadProjectileAssetsForAttackConstant(_loc1_);
+            preloadProjectileAssetsForAttackConstant(_loc2_,_loc1_);
          }
          if(mGMWeapon.HoldingAttack)
          {
-            preloadProjectileAssetsForAttackConstant(mGMWeapon.HoldingAttack);
+            preloadProjectileAssetsForAttackConstant(mGMWeapon.HoldingAttack,_loc1_);
          }
          if(mGMWeapon.ChargeAttack)
          {
-            preloadProjectileAssetsForAttackConstant(mGMWeapon.ChargeAttack);
+            preloadProjectileAssetsForAttackConstant(mGMWeapon.ChargeAttack,_loc1_);
          }
       }
       
-      protected function preloadProjectileAssetsForAttackConstant(attackConstant:String) : void
+      protected function preloadProjectileAssetsForAttackConstant(attackConstant:String, visited:Object = null) : void
       {
-         var _loc2_:GMAttack = mDBFacade.gameMaster.attackByConstant.itemFor(attackConstant);
-         if(_loc2_ == null)
+         var _loc3_:GMAttack = mDBFacade.gameMaster.attackByConstant.itemFor(attackConstant);
+         if(_loc3_ == null)
          {
             return;
          }
-         preloadProjectileAssetsForAttack(_loc2_);
+         preloadProjectileAssetsForAttack(_loc3_,visited);
       }
       
-      protected function preloadProjectileAssetsForAttack(gmAttack:GMAttack) : void
+      protected function preloadProjectileAssetsForAttack(gmAttack:GMAttack, visited:Object = null) : void
       {
-         var _loc3_:GMProjectile = null;
+         var _loc4_:GMProjectile = null;
+         if(visited == null)
+         {
+            visited = {};
+         }
+         if(visited[gmAttack.Constant])
+         {
+            return;
+         }
+         visited[gmAttack.Constant] = true;
+         if(gmAttack.AttackOnHit)
+         {
+            preloadProjectileAssetsForAttackConstant(gmAttack.AttackOnHit,visited);
+         }
          if(gmAttack.Projectile)
          {
-            _loc3_ = mDBFacade.gameMaster.projectileByConstant.itemFor(gmAttack.Projectile);
-            if(_loc3_ != null && _loc3_.SwfFilepath)
+            _loc4_ = mDBFacade.gameMaster.projectileByConstant.itemFor(gmAttack.Projectile);
+            if(_loc4_ != null && _loc4_.AtlasPath)
             {
-               mDBFacade.assetLoadingComponent.queueStarlingAssetsForPath(DBFacade.buildFullDownloadPath(_loc3_.SwfFilepath),null,false,isBackgroundLoad,backgroundLoadTier);
+               mDBFacade.assetLoadingComponent.queueStarlingAssetsForPath(DBFacade.buildFullDownloadPath(_loc4_.AtlasPath),null,false,isBackgroundLoad,backgroundLoadTier);
             }
          }
          if(mDBFacade.timelineFactory == null)
          {
             return;
          }
-         var _loc4_:Object = mDBFacade.timelineFactory.getTimelineJson(gmAttack.AttackTimeline);
-         if(_loc4_ == null || _loc4_.frames == null)
+         var _loc5_:Object = mDBFacade.timelineFactory.getTimelineJson(gmAttack.AttackTimeline);
+         if(_loc5_ == null || _loc5_.frames == null)
          {
             return;
          }
-         for each(var _loc5_:Object in _loc4_.frames)
+         for each(var _loc6_:Object in _loc5_.frames)
          {
-            for each(var _loc2_:Object in _loc5_.actions)
+            for each(var _loc3_:Object in _loc6_.actions)
             {
-               if(_loc2_ != null)
+               if(_loc3_ != null)
                {
-                  if(_loc2_.attackEffectPath && _loc2_.attackEffectName)
+                  if(_loc3_.attackEffectPath && _loc3_.attackEffectName)
                   {
-                     queueEffectAtlas(DBFacade.buildFullDownloadPath(_loc2_.attackEffectPath),_loc2_.attackEffectName);
+                     queueEffectAtlas(DBFacade.buildFullDownloadPath(_loc3_.attackEffectPath),_loc3_.attackEffectName);
                   }
-                  if((_loc2_.type == "effect" || _loc2_.type == "attackEffect") && _loc2_.path && _loc2_.name)
+                  if((_loc3_.type == "effect" || _loc3_.type == "attackEffect") && _loc3_.path && _loc3_.name)
                   {
-                     preloadEffectAsset(_loc2_);
+                     preloadEffectAsset(_loc3_);
+                  }
+                  if(_loc3_.type == "queueAttack" && _loc3_.attackName)
+                  {
+                     preloadProjectileAssetsForAttackConstant(_loc3_.attackName,visited);
                   }
                }
             }
@@ -219,7 +237,7 @@ package Combat.Weapon
          return mActorGameObject is NPCGameObject ? 4 : 2;
       }
       
-      private function prewarmEffectPool(swfPath:String, className:String) : void
+      private function prewarmEffectPool(atlasPath:String, className:String) : void
       {
          if(className.indexOf("_angle") >= 0)
          {
@@ -229,7 +247,7 @@ package Combat.Weapon
          {
             return;
          }
-         var _loc3_:EffectGameObject = mDBFacade.effectPool.checkout(mDBFacade,swfPath,className,null,null) as EffectGameObject;
+         var _loc3_:EffectGameObject = mDBFacade.effectPool.checkout(mDBFacade,atlasPath,className,null) as EffectGameObject;
          if(_loc3_ != null)
          {
             mDBFacade.effectPool.checkin(_loc3_);

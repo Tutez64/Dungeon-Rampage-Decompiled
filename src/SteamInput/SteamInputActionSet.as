@@ -54,6 +54,17 @@ package SteamInput
          return true;
       }
       
+      public function loadOptionalDigitalActions(digitalActionNames:Vector.<String>, mSteamworks:FRESteamWorks) : void
+      {
+         for each(var _loc3_:SteamInputAction in tryLoadActionHandles(digitalActionNames,true,mSteamworks))
+         {
+            if(_loc3_.actionHandle != "0")
+            {
+               mDigitalActions.push(_loc3_);
+            }
+         }
+      }
+      
       private function tryLoadActionHandles(actionNames:Vector.<String>, isDigitalAction:Boolean, mSteamworks:FRESteamWorks) : Vector.<SteamInputAction>
       {
          var _loc6_:String = null;

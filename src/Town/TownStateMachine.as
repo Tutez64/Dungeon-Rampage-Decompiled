@@ -32,6 +32,8 @@ package Town
       
       private var mMapSwfAsset:SwfAsset;
       
+      private var mMainMenuSwfAsset:SwfAsset;
+      
       private var mHomeState:HomeState;
       
       private var mInventoryState:InventoryTownSubState;
@@ -89,15 +91,17 @@ package Town
          mUILeaderboard = null;
          mMapSwfAsset = null;
          mTownSwfAsset = null;
+         mMainMenuSwfAsset = null;
          mCreditsState = null;
          mDBFacade = null;
          super.destroy();
       }
       
-      public function setSwfs(townAsset:SwfAsset, mapSwf:SwfAsset) : void
+      public function setSwfs(townAsset:SwfAsset, mapSwf:SwfAsset, mainMenuSwf:SwfAsset) : void
       {
          mTownSwfAsset = townAsset;
          mMapSwfAsset = mapSwf;
+         mMainMenuSwfAsset = mainMenuSwf;
          setMovieClipsOnStates();
       }
       
@@ -114,7 +118,7 @@ package Town
       private function setMovieClipsOnStates() : void
       {
          var _loc3_:Class = null;
-         var _loc7_:Class = mTownSwfAsset.getClass("UI_town_home");
+         var _loc7_:Class = mMainMenuSwfAsset.getClass("UI_town_home");
          mHomeState.rootMovieClip = new _loc7_() as MovieClip;
          var _loc4_:Class = mTownSwfAsset.getClass("UI_town_tavern");
          mTavernState.rootMovieClip = new _loc4_() as MovieClip;

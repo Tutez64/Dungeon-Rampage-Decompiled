@@ -821,7 +821,7 @@ package UI.Hud
          {
             setAllKeyboardIconsVisibility(false);
          }
-         if(mDBFacade.steamInputManager.isSteamInputReady)
+         if(mDBFacade.steamInputManager.wantsControllerPrompts)
          {
             mInitControllerIconsLater = mLogicalWorkComponent.doLater(mControllerIconLoadDelay,initAllControllerIconsTask);
          }
@@ -880,9 +880,8 @@ package UI.Hud
       
       private function initAllControllerIcons() : void
       {
-         if(!mDBFacade.steamInputManager.isSteamInputReady)
+         if(!mDBFacade.steamInputManager.wantsControllerPrompts)
          {
-            Logger.warn("Attempted to display Controller Icons but no controllers are connected. Aborting.");
             return;
          }
          unloadControllerIcons(mHudControllerIcons);
@@ -1065,7 +1064,7 @@ package UI.Hud
          }
          _loc7_.mPosition = iconPosition;
          _loc7_.mScale = iconScale;
-         if(!mDBFacade.steamInputManager.isSteamInputReady)
+         if(!mDBFacade.steamInputManager.wantsControllerPrompts)
          {
             _loc7_.mIsHidden = true;
             return;
@@ -1136,7 +1135,7 @@ package UI.Hud
       
       private function syncControllerPrompts() : void
       {
-         if(mDBFacade.steamInputManager.isSteamInputReady)
+         if(mDBFacade.steamInputManager.wantsControllerPrompts)
          {
             initAllControllerIcons();
             refreshControllerIcons(mExternalControllerIcons);
@@ -2042,7 +2041,7 @@ package UI.Hud
          EventListeners.add(mUIRoot.UI_XP,"mouseOver",mouseOverXpListener);
          EventListeners.add(mUIRoot.UI_XP,"mouseOut",mouseOutXpListener);
          setAllKeyboardIconsVisibility(!mDBFacade.steamInputManager.wantsControllerPrompts);
-         if(mDBFacade.steamInputManager.isSteamInputReady && mInitControllerIconsLater == null)
+         if(mDBFacade.steamInputManager.wantsControllerPrompts && mInitControllerIconsLater == null)
          {
             mInitControllerIconsLater = mLogicalWorkComponent.doLater(mControllerIconLoadDelay,initAllControllerIconsTask);
          }
@@ -2712,7 +2711,7 @@ package UI.Hud
          {
             mUIRoot.UI_center_message.visible = true;
             Locale.setText(mUIRoot.UI_center_message,localeTextName);
-            mLogicalWorkComponent.doLater(0.35,function():void
+            mLogicalWorkComponent.doLater(0.35,function(param1:GameClock):void
             {
                mUIRoot.UI_center_message.visible = false;
             });
@@ -2856,7 +2855,7 @@ package UI.Hud
       
       private function onSteamInputGlyphsChanged(event:Event) : void
       {
-         if(mDBFacade.steamInputManager.isSteamInputReady)
+         if(mDBFacade.steamInputManager.wantsControllerPrompts)
          {
             syncControllerPrompts();
          }

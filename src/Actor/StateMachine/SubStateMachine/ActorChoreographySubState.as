@@ -66,7 +66,10 @@ package Actor.StateMachine.SubStateMachine
          else
          {
             Logger.error("No script in choreography!");
-            mQueuedFinishedCallback();
+            if(mQueuedFinishedCallback != null)
+            {
+               mQueuedFinishedCallback();
+            }
          }
       }
       

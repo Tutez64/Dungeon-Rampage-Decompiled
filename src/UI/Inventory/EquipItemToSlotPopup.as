@@ -219,7 +219,7 @@ package UI.Inventory
       private function setupControllerGlyphs() : void
       {
          var _loc1_:uint = 0;
-         if(!mDBFacade.steamInputManager.isSteamInputReady)
+         if(!mDBFacade.steamInputManager.wantsControllerPrompts)
          {
             return;
          }

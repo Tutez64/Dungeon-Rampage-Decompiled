@@ -20,7 +20,9 @@ package Actor
       
       private static const DEFAULT_SCALE:Number = 1;
       
-      private static const SFX_SWF:String = "Resources/Art2D/FX/db_fx_library.swf";
+      private static const BYSTANDER_SCALE:Number = 0.75;
+      
+      private static const FX_LIBRARY:String = "Resources/Art2D/FX/db_fx_library";
       
       private static const BEST_MC:String = "db_fx_hit_sweet";
       
@@ -62,27 +64,27 @@ package Actor
       
       private var mType:uint;
       
-      public function DamageFloater(dbFacade:DBFacade, delta:Number, actorGameObject:ActorGameObject, holdDuration:uint, totalDuration:uint, scaleDampening:Number, floatSpeed:Number, finishedCallback:Function, attackerIsOwner:Boolean, attackeeIsOwner:Boolean, blit:Boolean = true, isCriticalHit:Boolean = false, effectiveness:int = 0, inType:uint = 0, movementType:String = "DAMAGE_MOVEMENT_TYPE")
+      public function DamageFloater(dbFacade:DBFacade, delta:Number, actorGameObject:ActorGameObject, holdDuration:uint, totalDuration:uint, scaleDampening:Number, floatSpeed:Number, finishedCallback:Function, attackerIsOwner:Boolean, attackeeIsOwner:Boolean, blit:Boolean = true, isCriticalHit:Boolean = false, effectiveness:int = 0, inType:uint = 0, movementType:String = "DAMAGE_MOVEMENT_TYPE", bystander:Boolean = false)
       {
          mActor = actorGameObject;
          mDBFacade = dbFacade;
          mType = inType;
-         setup(isCriticalHit,delta,attackerIsOwner,attackeeIsOwner,blit,effectiveness);
-         var _loc16_:DisplayObject = blit ? mBmp : mFloaterText;
-         super(_loc16_,dbFacade,holdDuration,totalDuration,scaleDampening,floatSpeed,mFloatDirection,finishedCallback,movementType);
+         setup(isCriticalHit,delta,attackerIsOwner,attackeeIsOwner,blit,effectiveness,bystander);
+         var _loc17_:DisplayObject = blit ? mBmp : mFloaterText;
+         super(_loc17_,dbFacade,holdDuration,totalDuration,scaleDampening,floatSpeed,mFloatDirection,finishedCallback,movementType);
          mDBFacade.sceneGraphManager.addChild(mRoot,30);
       }
       
-      public static function spawn(dbFacade:DBFacade, delta:Number, actorGameObject:ActorGameObject, holdDuration:uint, totalDuration:uint, scaleDampening:Number, floatSpeed:Number, attackerIsOwner:Boolean, attackeeIsOwner:Boolean, isCriticalHit:Boolean, effectiveness:int, inType:uint, movementType:String) : void
+      public static function spawn(dbFacade:DBFacade, delta:Number, actorGameObject:ActorGameObject, holdDuration:uint, totalDuration:uint, scaleDampening:Number, floatSpeed:Number, attackerIsOwner:Boolean, attackeeIsOwner:Boolean, isCriticalHit:Boolean, effectiveness:int, inType:uint, movementType:String, bystander:Boolean = false) : void
       {
-         var _loc14_:DisplayObject = null;
+         var _loc15_:DisplayObject = null;
          if(StarlingOverlays.drawsFloaters(dbFacade))
          {
-            describe(dbFacade,delta,inType,isCriticalHit,attackerIsOwner,attackeeIsOwner,effectiveness,sStyle);
-            _loc14_ = actorGameObject.view.root;
-            if(StarlingOverlays.get(dbFacade).spawnFloater(sStyle,_loc14_.x,_loc14_.y - 80,holdDuration,totalDuration,scaleDampening,floatSpeed,movementType == "BUFF_DAMAGE_MOVEMENT_TYPE"))
+            describe(dbFacade,delta,inType,isCriticalHit,attackerIsOwner,attackeeIsOwner,effectiveness,sStyle,bystander);
+            _loc15_ = actorGameObject.view.root;
+            if(StarlingOverlays.get(dbFacade).spawnFloater(sStyle,_loc15_.x,_loc15_.y - 80,holdDuration,totalDuration,scaleDampening,floatSpeed,movementType == "BUFF_DAMAGE_MOVEMENT_TYPE"))
             {
-               if(effectiveness != 0)
+               if(effectiveness != 0 && !bystander)
                {
                   showEffectivenessFX(actorGameObject,effectiveness);
                }
@@ -93,7 +95,7 @@ package Actor
          {
             return;
          }
-         new DamageFloater(dbFacade,delta,actorGameObject,holdDuration,totalDuration,scaleDampening,floatSpeed,null,attackerIsOwner,attackeeIsOwner,true,isCriticalHit,effectiveness,inType,movementType);
+         new DamageFloater(dbFacade,delta,actorGameObject,holdDuration,totalDuration,scaleDampening,floatSpeed,null,attackerIsOwner,attackeeIsOwner,true,isCriticalHit,effectiveness,inType,movementType,bystander);
       }
       
       private static function showEffectivenessFX(actor:ActorGameObject, effectiveness:int) : void
@@ -102,7 +104,7 @@ package Actor
          if(actor.isHeroType || !actor.effectivenessShown)
          {
             actor.effectivenessShown = true;
-            var _loc4_:String = DBFacade.buildFullDownloadPath("Resources/Art2D/FX/db_fx_library.swf");
+            var _loc4_:String = DBFacade.buildFullDownloadPath("Resources/Art2D/FX/db_fx_library");
             switch(effectiveness - -2)
             {
                case 0:
@@ -147,101 +149,105 @@ package Actor
          }
       }
       
-      public static function describe(dbFacade:DBFacade, delta:Number, type:uint, isCriticalHit:Boolean, attackerIsOwner:Boolean, attackeeIsOwner:Boolean, effectiveness:int, style:FloaterStyle) : void
+      public static function describe(dbFacade:DBFacade, delta:Number, type:uint, isCriticalHit:Boolean, attackerIsOwner:Boolean, attackeeIsOwner:Boolean, effectiveness:int, style:FloaterStyle, bystander:Boolean = false) : void
       {
-         var _loc10_:* = 0;
-         var _loc15_:String = null;
-         var _loc13_:GMBuffColorType = null;
-         var _loc11_:Number = 1;
+         var _loc11_:* = 0;
+         var _loc16_:String = null;
+         var _loc14_:GMBuffColorType = null;
          var _loc12_:Number = 1;
-         var _loc14_:Number = 0;
+         var _loc13_:Number = 1;
+         var _loc15_:Number = 0;
          if(delta < 0)
          {
             if(attackerIsOwner || attackeeIsOwner)
             {
                if(attackeeIsOwner)
                {
-                  _loc11_ = _loc12_ = 1;
+                  _loc12_ = _loc13_ = 1;
                }
                else
                {
-                  _loc11_ = _loc12_ = isCriticalHit ? 1 * 1.8 : 1;
+                  _loc12_ = _loc13_ = isCriticalHit ? 1 * 1.8 : 1;
                }
             }
             if(isCriticalHit)
             {
-               _loc15_ = delta.toString() + "!";
+               _loc16_ = delta.toString() + "!";
             }
             else
             {
-               _loc15_ = delta.toString();
+               _loc16_ = delta.toString();
             }
             if(attackeeIsOwner)
             {
-               _loc10_ = 16711680;
+               _loc11_ = 16711680;
                switch(int(type) - 1)
                {
                   case 0:
-                     _loc10_ = 65280;
+                     _loc11_ = 65280;
                      break;
                   case 1:
-                     _loc10_ = 9065403;
+                     _loc11_ = 9065403;
                }
             }
             else
             {
-               _loc10_ = uint(isCriticalHit ? 16750848 : getEffectivenessTextColor(effectiveness));
+               _loc11_ = uint(isCriticalHit ? 16750848 : getEffectivenessTextColor(effectiveness));
             }
             if(type > 10)
             {
-               _loc13_ = dbFacade.gameMaster.buffColorTypeById.itemFor(type);
-               _loc10_ = _loc13_.ColorHex;
+               _loc14_ = dbFacade.gameMaster.buffColorTypeById.itemFor(type);
+               _loc11_ = _loc14_.ColorHex;
             }
-            _loc14_ = (Math.random() - 0.5) * 0.5;
+            _loc15_ = (Math.random() - 0.5) * 0.5;
          }
          else
          {
-            _loc15_ = "+" + delta.toString();
-            _loc10_ = 9502608;
+            _loc16_ = "+" + delta.toString();
+            _loc11_ = 9502608;
             if(attackeeIsOwner)
             {
-               _loc11_ = _loc12_ = 1 * 1.1;
-               _loc10_ = 2293538;
+               _loc12_ = _loc13_ = 1 * 1.1;
+               _loc11_ = 2293538;
                switch(int(type) - 2)
                {
                   case 0:
-                     _loc10_ = 9065403;
+                     _loc11_ = 9065403;
                }
             }
          }
-         var _loc9_:Number = Math.sqrt(_loc14_ * _loc14_ + 1);
-         style.text = _loc15_;
-         style.color = _loc10_;
-         style.scale = _loc11_;
-         style.directionX = _loc14_ / _loc9_;
-         style.directionY = -1 / _loc9_;
+         if(bystander)
+         {
+            _loc12_ = _loc13_ = 0.75;
+         }
+         var _loc10_:Number = Math.sqrt(_loc15_ * _loc15_ + 1);
+         style.text = _loc16_;
+         style.color = _loc11_;
+         style.scale = _loc12_;
+         style.directionX = _loc15_ / _loc10_;
+         style.directionY = -1 / _loc10_;
          style.rotation = Math.atan2(style.directionY,style.directionX) * 180 / 3.141592653589793 + 90;
          style.crit = isCriticalHit;
       }
       
-      private function setup(isCriticalHit:Boolean, delta:Number, attackerIsOwner:Boolean, attackeeIsOwner:Boolean, blit:Boolean, effectiveness:int) : void
+      private function setup(isCriticalHit:Boolean, delta:Number, attackerIsOwner:Boolean, attackeeIsOwner:Boolean, blit:Boolean, effectiveness:int, bystander:Boolean) : void
       {
-         var _loc12_:Rectangle = null;
-         var _loc7_:Matrix = null;
+         var _loc13_:Rectangle = null;
+         var _loc8_:Matrix = null;
          mFloaterText = new mDBFacade.hud.floaterTextClass() as MovieClip;
-         describe(mDBFacade,delta,mType,isCriticalHit,attackerIsOwner,attackeeIsOwner,effectiveness,sStyle);
-         var _loc13_:String = sStyle.text;
-         var _loc9_:uint = sStyle.color;
-         var _loc10_:Number = sStyle.scale;
+         describe(mDBFacade,delta,mType,isCriticalHit,attackerIsOwner,attackeeIsOwner,effectiveness,sStyle,bystander);
+         var _loc14_:String = sStyle.text;
+         var _loc10_:uint = sStyle.color;
          var _loc11_:Number = sStyle.scale;
+         var _loc12_:Number = sStyle.scale;
          mFloatDirection = new Vector3D(sStyle.directionX,sStyle.directionY,0);
-         var _loc8_:Number = sStyle.rotation;
-         if(effectiveness != 0)
+         var _loc9_:Number = sStyle.rotation;
+         if(effectiveness != 0 && !bystander)
          {
             showEffectivenessFX(mActor,effectiveness);
          }
-         mFloaterText.label.text = _loc13_;
-         mFloaterText.label.textColor = _loc9_;
+         mFloaterText.label.text = _loc14_;
+         mFloaterText.label.textColor = _loc10_;
          if(isCriticalHit)
          {
             mFloaterText.filters = [CRIT_FILTER];
@@ -249,24 +255,24 @@ package Actor
          if(blit)
          {
             mBmpData = new BitmapData(mFloaterText.width,mFloaterText.height,true,0);
-            _loc12_ = mFloaterText.getBounds(mFloaterText);
-            _loc7_ = new Matrix();
-            _loc7_.translate(-_loc12_.x,-_loc12_.y);
-            mBmpData.draw(mFloaterText,_loc7_);
+            _loc13_ = mFloaterText.getBounds(mFloaterText);
+            _loc8_ = new Matrix();
+            _loc8_.translate(-_loc13_.x,-_loc13_.y);
+            mBmpData.draw(mFloaterText,_loc8_);
             mBmp = new Bitmap(mBmpData,"auto",true);
-            mBmp.scaleX = _loc10_;
-            mBmp.scaleY = _loc11_;
+            mBmp.scaleX = _loc11_;
+            mBmp.scaleY = _loc12_;
             mBmp.x = mActor.view.root.x - mBmp.width * 0.5;
             mBmp.y = mActor.view.root.y - 80;
-            mBmp.rotation = _loc8_;
+            mBmp.rotation = _loc9_;
          }
          else
          {
-            mFloaterText.scaleX = _loc10_;
-            mFloaterText.scaleY = _loc11_;
+            mFloaterText.scaleX = _loc11_;
+            mFloaterText.scaleY = _loc12_;
             mFloaterText.x = mActor.view.root.x + mFloatDirection.x * 100;
             mFloaterText.y = mActor.view.root.y - 80;
-            mFloaterText.rotation = _loc8_;
+            mFloaterText.rotation = _loc9_;
          }
       }
       

@@ -43,7 +43,7 @@ package Brain.SceneGraph
       
       public static const STARLING_OVERLAY:int = 36;
       
-      public static const STARLING_HUD:int = 64;
+      public static const STARLING_HUD:int = 49;
       
       public static const UITopCenterBackGround:int = 51;
       

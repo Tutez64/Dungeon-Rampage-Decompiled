@@ -42,30 +42,14 @@ package UI.EquipPicker
          mSetSelectedHeroCallback = setSelectedHeroIndexCallback;
          mGetSelectedHeroCallback = getSelectedHeroIndexCallback;
          mHeroSlots = new Vector.<HeroElement>();
-         mHeroSlots.push(new HeroElement(mDBFacade,mRoot.hero_slot_0,heroTooltipClass,function():void
-         {
-         }));
-         mHeroSlots.push(new HeroElement(mDBFacade,mRoot.hero_slot_1,heroTooltipClass,function():void
-         {
-         }));
-         mHeroSlots.push(new HeroElement(mDBFacade,mRoot.hero_slot_2,heroTooltipClass,function():void
-         {
-         }));
-         mHeroSlots.push(new HeroElement(mDBFacade,mRoot.hero_slot_3,heroTooltipClass,function():void
-         {
-         }));
-         mHeroSlots.push(new HeroElement(mDBFacade,mRoot.hero_slot_4,heroTooltipClass,function():void
-         {
-         }));
-         mHeroSlots.push(new HeroElement(mDBFacade,mRoot.hero_slot_5,heroTooltipClass,function():void
-         {
-         }));
-         mHeroSlots.push(new HeroElement(mDBFacade,mRoot.hero_slot_6,heroTooltipClass,function():void
-         {
-         }));
-         mHeroSlots.push(new HeroElement(mDBFacade,mRoot.hero_slot_7,heroTooltipClass,function():void
-         {
-         }));
+         mHeroSlots.push(new HeroElement(mDBFacade,mRoot.hero_slot_0,heroTooltipClass,ignoreHeroClick));
+         mHeroSlots.push(new HeroElement(mDBFacade,mRoot.hero_slot_1,heroTooltipClass,ignoreHeroClick));
+         mHeroSlots.push(new HeroElement(mDBFacade,mRoot.hero_slot_2,heroTooltipClass,ignoreHeroClick));
+         mHeroSlots.push(new HeroElement(mDBFacade,mRoot.hero_slot_3,heroTooltipClass,ignoreHeroClick));
+         mHeroSlots.push(new HeroElement(mDBFacade,mRoot.hero_slot_4,heroTooltipClass,ignoreHeroClick));
+         mHeroSlots.push(new HeroElement(mDBFacade,mRoot.hero_slot_5,heroTooltipClass,ignoreHeroClick));
+         mHeroSlots.push(new HeroElement(mDBFacade,mRoot.hero_slot_6,heroTooltipClass,ignoreHeroClick));
+         mHeroSlots.push(new HeroElement(mDBFacade,mRoot.hero_slot_7,heroTooltipClass,ignoreHeroClick));
          mShiftLeft = new UIButton(mDBFacade,mRoot.shift_left);
          mShiftLeft.releaseCallback = shiftLeft;
          mShiftRight = new UIButton(mDBFacade,mRoot.shift_right);
@@ -83,6 +67,10 @@ package UI.EquipPicker
          });
       }
       
+      private static function ignoreHeroClick(heroElement:HeroElement, owned:Boolean) : void
+      {
+      }
+      
       private function populateHeroSlots() : void
       {
          var _loc2_:uint = 0;
@@ -92,7 +80,7 @@ package UI.EquipPicker
          while(_loc2_ < mHeroSlots.length)
          {
             mHeroSlots[_loc2_].clear();
-            if(_loc1_ < _loc3_.length && (!_loc3_[_loc1_].Hidden || mDBFacade.dbConfigManager.getConfigBoolean("want_hidden_heroes",false)))
+            if(_loc1_ < _loc3_.length)
             {
                mHeroSlots[_loc2_].gmHero = _loc3_[_loc1_];
             }

@@ -1,6 +1,7 @@
 package Actor
 {
    import Brain.AssetRepository.AssetLoadingComponent;
+   import Brain.Clock.GameClock;
    import Brain.Event.EventComponent;
    import Brain.Logger.Logger;
    import Brain.Sound.SoundAsset;
@@ -23,7 +24,6 @@ package Actor
    import GeneratedCode.CombatResult;
    import Sound.DBSoundComponent;
    import flash.display.DisplayObject;
-   import flash.display.MovieClip;
    import flash.display.Sprite;
    import flash.filters.GlowFilter;
    import flash.geom.ColorTransform;
@@ -377,39 +377,6 @@ package Actor
          }
       }
       
-      public function buildBuff(buff:MovieClip, sortLayer:String) : void
-      {
-         if(buff == null)
-         {
-            return;
-         }
-         if(mRoot.contains(buff))
-         {
-            Logger.warn("buff already is a child of mRoot");
-            return;
-         }
-         if(sortLayer == "foreground")
-         {
-            mRoot.addChild(buff);
-         }
-         else
-         {
-            mRoot.addChildAt(buff,0);
-         }
-      }
-      
-      public function destroyBuff(buff:MovieClip) : void
-      {
-         if(buff == null)
-         {
-            return;
-         }
-         if(mRoot.contains(buff))
-         {
-            mRoot.removeChild(buff);
-         }
-      }
-      
       override public function init() : void
       {
          super.init();
@@ -428,28 +395,28 @@ package Actor
          }
          if(mParentActorObject.gmSkin && mParentActorObject.gmSkin.doesSpecialFXBackExist())
          {
-            addSpecialBackEffect(mParentActorObject.gmSkin.specialFXSwfPath_Back,mParentActorObject.gmSkin.specialFXName_Back);
+            addSpecialBackEffect(mParentActorObject.gmSkin.specialFXAtlasPath_Back,mParentActorObject.gmSkin.specialFXName_Back);
          }
          if(mParentActorObject.gmSkin && mParentActorObject.gmSkin.doesSpecialFXFrontExist())
          {
-            addSpecialFrontEffect(mParentActorObject.gmSkin.specialFXSwfPath_Front,mParentActorObject.gmSkin.specialFXName_Front);
+            addSpecialFrontEffect(mParentActorObject.gmSkin.specialFXAtlasPath_Front,mParentActorObject.gmSkin.specialFXName_Front);
          }
       }
       
-      public function addSpecialBackEffect(swfPath:String, className:String) : void
+      public function addSpecialBackEffect(atlasPath:String, className:String) : void
       {
-         specialVFXObject_Back = new EffectGameObject(mDBFacade,DBFacade.buildFullDownloadPath(swfPath),className,1);
-         MemoryTracker.track(specialVFXObject_Back,"EffectGameObject \'" + swfPath + ":" + className + "\' - created in ActorView.addSpecialBackEffect()");
+         specialVFXObject_Back = new EffectGameObject(mDBFacade,DBFacade.buildFullDownloadPath(atlasPath),className,1);
+         MemoryTracker.track(specialVFXObject_Back,"EffectGameObject \'" + atlasPath + ":" + className + "\' - created in ActorView.addSpecialBackEffect()");
          EffectView(specialVFXObject_Back.view).attachToParent(root,true);
          EffectView(specialVFXObject_Back.view).play(true,function():void
          {
          });
       }
       
-      public function addSpecialFrontEffect(swfPath:String, className:String) : void
+      public function addSpecialFrontEffect(atlasPath:String, className:String) : void
       {
-         specialVFXObject_Front = new EffectGameObject(mDBFacade,DBFacade.buildFullDownloadPath(swfPath),className,1);
-         MemoryTracker.track(specialVFXObject_Front,"EffectGameObject \'" + swfPath + ":" + className + "\' - created in ActorView.addSpecialFrontEffect()");
+         specialVFXObject_Front = new EffectGameObject(mDBFacade,DBFacade.buildFullDownloadPath(atlasPath),className,1);
+         MemoryTracker.track(specialVFXObject_Front,"EffectGameObject \'" + atlasPath + ":" + className + "\' - created in ActorView.addSpecialFrontEffect()");
          EffectView(specialVFXObject_Front.view).attachToParent(root,false);
          EffectView(specialVFXObject_Front.view).play(true,function():void
          {
@@ -795,7 +762,7 @@ package Actor
       
       protected function playHitEffect(gmAttack:GMAttack, isAttackeeHero:Boolean) : void
       {
-         var _loc5_:String = DBFacade.buildFullDownloadPath(gmAttack.HitEffectFilepath);
+         var _loc5_:String = DBFacade.buildFullDownloadPath(gmAttack.HitEffectAtlasPath);
          var _loc3_:String = mParentActorObject is HeroGameObject ? "db_fx_hitRed" : gmAttack.HitEffect;
          if(isAttackeeHero)
          {
@@ -812,19 +779,19 @@ package Actor
       
       protected function playHitEffectToLerpToAttacker(gmAttack:GMAttack, lerpActor:ActorGameObject) : void
       {
-         var swfPath:String;
+         var atlasPath:String;
          var hitEffectName:String;
          var lerpedFunc:Function;
          var i:int;
          if(gmAttack.HitEffectToLerpToAttacker)
          {
-            swfPath = DBFacade.buildFullDownloadPath(gmAttack.HitEffectLerpFilepath);
+            atlasPath = DBFacade.buildFullDownloadPath(gmAttack.HitEffectLerpAtlasPath);
             hitEffectName = gmAttack.HitEffectToLerpToAttacker;
             if(hitEffectName)
             {
-               lerpedFunc = function():void
+               lerpedFunc = function(param1:GameClock):void
                {
-                  playLerpedEffect(swfPath,hitEffectName,mParentActorObject,lerpActor,gmAttack.HitEffectToLerpSpeed,gmAttack.HitEffectToLerpGlowColor);
+                  playLerpedEffect(atlasPath,hitEffectName,mParentActorObject,lerpActor,gmAttack.HitEffectToLerpSpeed,gmAttack.HitEffectToLerpGlowColor);
                };
                i = 0;
                while(i < 5)
@@ -838,19 +805,19 @@ package Actor
       
       protected function playHitEffectToLerpFromAttacker(gmAttack:GMAttack, lerpActor:ActorGameObject) : void
       {
-         var swfPath:String;
+         var atlasPath:String;
          var hitEffectName:String;
          var lerpedFunc:Function;
          var i:int;
          if(gmAttack.HitEffectToLerpFromAttacker)
          {
-            swfPath = DBFacade.buildFullDownloadPath(gmAttack.HitEffectLerpFilepath);
+            atlasPath = DBFacade.buildFullDownloadPath(gmAttack.HitEffectLerpAtlasPath);
             hitEffectName = gmAttack.HitEffectToLerpFromAttacker;
             if(hitEffectName)
             {
-               lerpedFunc = function():void
+               lerpedFunc = function(param1:GameClock):void
                {
-                  playLerpedEffect(swfPath,hitEffectName,lerpActor,mParentActorObject,gmAttack.HitEffectToLerpSpeed,gmAttack.HitEffectToLerpGlowColor);
+                  playLerpedEffect(atlasPath,hitEffectName,lerpActor,mParentActorObject,gmAttack.HitEffectToLerpSpeed,gmAttack.HitEffectToLerpGlowColor);
                };
                i = 0;
                while(i < 5)
@@ -862,16 +829,16 @@ package Actor
          }
       }
       
-      private function playLerpedEffect(swfPath:String, className:String, parentObject:FloorObject = null, lerpToActor:ActorGameObject = null, lerpSpeed:Number = 1, lerpGlowColor:uint = 13369344) : void
+      private function playLerpedEffect(atlasPath:String, className:String, parentObject:FloorObject = null, lerpToActor:ActorGameObject = null, lerpSpeed:Number = 1, lerpGlowColor:uint = 13369344) : void
       {
          var _loc7_:Vector3D = new Vector3D(0,0);
          var _loc8_:Number = 0.5 + Math.random();
-         mParentActorObject.distributedDungeonFloor.effectManager.playLerpedEffect(swfPath,className,_loc7_,parentObject,lerpToActor,lerpSpeed,lerpGlowColor,false,_loc8_);
+         mParentActorObject.distributedDungeonFloor.effectManager.playLerpedEffect(atlasPath,className,_loc7_,parentObject,lerpToActor,lerpSpeed,lerpGlowColor,false,_loc8_);
       }
       
       protected function playHealEffect() : void
       {
-         var _loc2_:String = DBFacade.buildFullDownloadPath("Resources/Art2D/FX/db_fx_library.swf");
+         var _loc2_:String = DBFacade.buildFullDownloadPath("Resources/Art2D/FX/db_fx_library");
          var _loc5_:String = "db_fx_heal";
          var _loc1_:Vector3D = mParentActorObject.projectileLaunchOffset;
          var _loc3_:Number = 1 / mRoot.scaleX;
@@ -947,7 +914,7 @@ package Actor
          }
       }
       
-      public function receiveDamage(combatResult:CombatResult, gmAttack:GMAttack) : void
+      public function receiveDamage(combatResult:CombatResult, gmAttack:GMAttack, fromServer:Boolean = true) : void
       {
          var attackerGameObject:ActorGameObject;
          var impactSound:String;
@@ -962,11 +929,15 @@ package Actor
             {
                playHitEffect(gmAttack,attackerGameObject.isHeroType);
             }
-            if(combatResult.damage != 0)
+            if(combatResult.damage != 0 && !isThisAProp(combatResult.attackee))
             {
-               if(doesCombatResultInvolveUserOrPetOfUser(combatResult) && !isThisAProp(combatResult.attackee))
+               if(doesCombatResultInvolveUserOrPetOfUser(combatResult))
                {
                   spawnDamageFloater(Boolean(combatResult.criticalHit),combatResult.damage,isThisIdTheOwner(combatResult.attacker),isThisIdTheOwner(combatResult.attackee),combatResult.effectiveness);
+               }
+               else if(fromServer)
+               {
+                  spawnBystanderDamageFloater(combatResult);
                }
             }
             if(mParentActorObject.actorData.hitSound)
@@ -1008,9 +979,18 @@ package Actor
          }
       }
       
+      private function get damageNumbers() : String
+      {
+         if(!mDBFacade.featureFlags.getFlagValue("want-damage-floaters") || mDBFacade.uiHideToggle.hidden)
+         {
+            return "none";
+         }
+         return mDBFacade.settingsModel.getValue("damageFloaters");
+      }
+      
       protected function get wantDamageFloaters() : Boolean
       {
-         return mDBFacade.featureFlags.getFlagValue("want-damage-floaters") && !mDBFacade.uiHideToggle.hidden;
+         return damageNumbers != "none";
       }
       
       public function spawnDamageFloater(isCriticalHit:Boolean, delta:int, attackerIsOwner:Boolean, attackeeIsOwner:Boolean, effectiveness:int, inType:uint = 0, floaterType:String = "DAMAGE_MOVEMENT_TYPE") : void
@@ -1018,6 +998,14 @@ package Actor
          if(wantDamageFloaters)
          {
             DamageFloater.spawn(mDBFacade,delta,mParentActorObject,0,24,0.9,90,attackerIsOwner,attackeeIsOwner,isCriticalHit,effectiveness,inType,floaterType);
+         }
+      }
+      
+      private function spawnBystanderDamageFloater(combatResult:CombatResult) : void
+      {
+         if(damageNumbers == "all")
+         {
+            DamageFloater.spawn(mDBFacade,combatResult.damage,mParentActorObject,0,24,0.9,90,false,false,Boolean(combatResult.criticalHit),combatResult.effectiveness,0,"DAMAGE_MOVEMENT_TYPE",true);
          }
       }
       

@@ -76,6 +76,11 @@ package Settings.View.Rows
          step(mDefinition.step);
       }
       
+      override public function get leftLeavesPanel() : Boolean
+      {
+         return mModel.getNumber(mDefinition.id) <= mDefinition.minimum;
+      }
+      
       override public function destroy() : void
       {
          if(mSlider)

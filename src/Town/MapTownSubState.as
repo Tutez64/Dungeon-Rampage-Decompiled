@@ -98,6 +98,7 @@ package Town
          {
             mWorldMap.deinit();
             initMap();
+            mWorldMap.releaseUltimateRampagePopup();
          });
          if(!mWorkComponent)
          {
@@ -107,6 +108,7 @@ package Town
          super.resetHeaderLinks();
          super.setupHeaderLinks();
          mDBFacade.menuNavigationController.pushNewLayer("MAP_MENU",mTownStateMachine.townHeader.determineCallback,mWorldMap.getCurrentNodeButton(),mWorldMap.getCurrentNodeButton(),mWorldMap.showPreviousLeague,mWorldMap.showNextLeague);
+         mWorldMap.releaseUltimateRampagePopup();
       }
       
       override public function exitState() : void

@@ -120,8 +120,6 @@ package Actor
       
       private var mPersistentHideAt:int = -1;
       
-      protected var mForceFlash:Boolean = false;
-      
       private var mIsBlocking:Boolean = false;
       
       private var mMaximumDotForBlock:Number = -1.1;
@@ -573,16 +571,26 @@ package Actor
       
       public function ReceiveCombatResult(combatResult:CombatResult) : void
       {
-         var _loc2_:GMAttack = mDBFacade.gameMaster.attackById.itemFor(combatResult.attack.attackType);
-         if(_loc2_)
+         applyCombatResult(combatResult,true);
+      }
+      
+      public function replayCombatResult(combatResult:CombatResult) : void
+      {
+         applyCombatResult(combatResult,false);
+      }
+      
+      private function applyCombatResult(combatResult:CombatResult, fromServer:Boolean) : void
+      {
+         var _loc3_:GMAttack = mDBFacade.gameMaster.attackById.itemFor(combatResult.attack.attackType);
+         if(_loc3_)
          {
-            if(_loc2_.DamageMod > 0)
+            if(_loc3_.DamageMod > 0)
             {
-               this.actorView.receiveHeal(combatResult,_loc2_);
+               this.actorView.receiveHeal(combatResult,_loc3_);
             }
             else if(combatResult.blocked == 0)
             {
-               this.actorView.receiveDamage(combatResult,_loc2_);
+               this.actorView.receiveDamage(combatResult,_loc3_,fromServer);
                receiveDamage(combatResult);
                playCombatRumble(combatResult);
             }
@@ -1076,16 +1084,6 @@ package Actor
       {
          this.mAFK = flag != 0;
          mActorView.AFK = this.mAFK;
-      }
-      
-      public function get forceFlash() : Boolean
-      {
-         return mForceFlash;
-      }
-      
-      public function set forceFlash(value:Boolean) : void
-      {
-         mForceFlash = value;
       }
       
       public function get isBlocking() : Boolean

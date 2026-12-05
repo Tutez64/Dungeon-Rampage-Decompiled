@@ -91,7 +91,7 @@ package Actor.Player
             return;
          }
          var _loc3_:Number = mDBFacade.inputManager.mouseWheelDelta;
-         if(_loc3_ != 0)
+         if(_loc3_ != 0 && !isMenuOpen())
          {
             _loc5_ = _loc3_ > 0;
             mHeroGameObject.PlayerAttack.scrollWeapons(_loc5_);
@@ -122,6 +122,11 @@ package Actor.Player
          {
             mHeroGameObject.heading = _loc2_;
          }
+      }
+      
+      private function isMenuOpen() : Boolean
+      {
+         return mDBFacade.menuNavigationController != null && mDBFacade.menuNavigationController.layerDepth > 0;
       }
       
       private function holdStill() : void
@@ -202,7 +207,7 @@ package Actor.Player
             while(_loc4_ < _loc6_.length)
             {
                _loc2_ = _loc6_[_loc4_];
-               mHeroGameObject.PlayerAttack.addToPotentialWeaponInputQueue(_loc2_.first,_loc2_.second,false);
+               mHeroGameObject.PlayerAttack.addToPotentialWeaponInputQueue(uint(_loc2_.first),_loc2_.second,false);
                _loc7_ = true;
                _loc4_++;
             }

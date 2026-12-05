@@ -7,7 +7,7 @@ package GameMasterDictionary
    public class GMBuff extends GMItem
    {
       
-      public var VFXFilepath:String;
+      public var VFXAtlasPath:String;
       
       public var VFX:String;
       
@@ -81,7 +81,7 @@ package GameMasterDictionary
             EventExp = Number(jsonAsset.EVENT_EXP);
             Gold = As3Compat.truthy(jsonAsset.Gold) ? Number(jsonAsset.Gold) : 1;
             VFX = jsonAsset.VFX;
-            VFXFilepath = As3Compat.truthy(jsonAsset.VFXFilepath) ? jsonAsset.VFXFilepath : "Resources/Art2D/FX/db_fx_library.swf";
+            VFXAtlasPath = As3Compat.truthy(jsonAsset.VFXAtlasPath) ? jsonAsset.VFXAtlasPath : "Resources/Art2D/FX/db_fx_library";
             SortLayer = jsonAsset.SortLayer;
             TintColor = -1;
             TintAmountF = 1;

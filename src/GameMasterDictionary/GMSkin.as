@@ -5,17 +5,17 @@ package GameMasterDictionary
    public class GMSkin extends GMItem
    {
       
-      public var specialFXSwfPath_Front:String;
-      
-      public var specialFXSwfPath_Back:String;
-      
       public var specialFXName_Front:String;
       
       public var specialFXName_Back:String;
       
-      public var UISwfFilepath:String;
+      public var specialFXAtlasPath_Front:String;
       
-      public var SwfFilepath:String;
+      public var specialFXAtlasPath_Back:String;
+      
+      public var mVisualOverrides:GMMap;
+      
+      public var UISwfFilepath:String;
       
       public var StoreDescription:String;
       
@@ -67,6 +67,8 @@ package GameMasterDictionary
       
       public var BackgroundClassName:String;
       
+      public var AtlasPath:String;
+      
       public var AssetType:String;
       
       public var AssetClassName:String;
@@ -75,6 +77,7 @@ package GameMasterDictionary
       {
          if(!Boot.skip_constructor)
          {
+            mVisualOverrides = new GMMap();
             super(jsonAsset);
             ForHero = jsonAsset.ForHero;
             AssetType = jsonAsset.AssetType;
@@ -86,7 +89,7 @@ package GameMasterDictionary
             IconName = jsonAsset.IconName;
             BackgroundClassName = jsonAsset.BackgroundClassName;
             PortraitClassName = jsonAsset.PortraitClassName;
-            SwfFilepath = jsonAsset.SwfFilepath;
+            AtlasPath = jsonAsset.AtlasPath;
             UISwfFilepath = jsonAsset.UISwfFilepath;
             Scale = Number(jsonAsset.Scale);
             NametagY = Number(jsonAsset.NametagY);
@@ -106,16 +109,30 @@ package GameMasterDictionary
             CharUnlockLocation = jsonAsset.CharUnlockLocation;
             Description = jsonAsset.Description;
             StoreDescription = jsonAsset.StoreDescription;
-            specialFXSwfPath_Back = jsonAsset.SpecialFXSwfPath_Back;
+            specialFXAtlasPath_Back = jsonAsset.SpecialFXAtlasPath_Back;
             specialFXName_Back = jsonAsset.SpecialFXName_Back;
-            specialFXSwfPath_Front = jsonAsset.SpecialFXSwfPath_Front;
+            specialFXAtlasPath_Front = jsonAsset.SpecialFXAtlasPath_Front;
             specialFXName_Front = jsonAsset.SpecialFXName_Front;
          }
       }
       
+      public function visualOverride(channel:String, name:String) : GMSkinVisualOverride
+      {
+         if(name == null)
+         {
+            return null;
+         }
+         var _loc3_:GMMap = mVisualOverrides.itemFor(channel);
+         if(_loc3_ == null)
+         {
+            return null;
+         }
+         return _loc3_.itemFor(name);
+      }
+      
       public function doesSpecialFXFrontExist() : Boolean
       {
-         if(specialFXSwfPath_Front == null || specialFXSwfPath_Front == "")
+         if(specialFXAtlasPath_Front == null || specialFXAtlasPath_Front == "")
          {
             return false;
          }
@@ -128,7 +145,7 @@ package GameMasterDictionary
       
       public function doesSpecialFXBackExist() : Boolean
       {
-         if(specialFXSwfPath_Back == null || specialFXSwfPath_Back == "")
+         if(specialFXAtlasPath_Back == null || specialFXAtlasPath_Back == "")
          {
             return false;
          }
@@ -137,6 +154,17 @@ package GameMasterDictionary
             return false;
          }
          return true;
+      }
+      
+      public function addVisualOverride(visualOverride:GMSkinVisualOverride) : Boolean
+      {
+         var _loc2_:GMMap = mVisualOverrides.itemFor(visualOverride.Channel);
+         if(_loc2_ == null)
+         {
+            _loc2_ = new GMMap();
+            mVisualOverrides.add(visualOverride.Channel,_loc2_);
+         }
+         return _loc2_.add(visualOverride.From,visualOverride);
       }
    }
 }

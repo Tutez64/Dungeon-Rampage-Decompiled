@@ -2,15 +2,11 @@ package Dungeon
 {
    import Brain.AssetRepository.AssetLoadingComponent;
    import Brain.AssetRepository.StarlingAssetMapper;
-   import Brain.AssetRepository.SwfAsset;
    import Brain.Logger.Logger;
    import Collections.Map;
    import Facade.DBFacade;
    import GameMasterDictionary.GMProp;
    import Starling.SwfFallbackDebug;
-   import flash.display.DisplayObject;
-   import flash.display.DisplayObjectContainer;
-   import flash.display.MovieClip;
    import starling.extensions.animate.Animation;
    import starling.textures.Texture;
    
@@ -95,9 +91,9 @@ package Dungeon
          return false;
       }
       
-      public function createProp(constant:String, assetLoadedCallback:Function, textureLoadedCallback:Function = null, animationLoadedCallback:Function = null) : void
+      public function createProp(constant:String, artMissingCallback:Function, textureLoadedCallback:Function = null, animationLoadedCallback:Function = null) : void
       {
-         var swfPath:String;
+         var atlasPath:String;
          var assetClassName:String;
          var isAnimated:Boolean;
          var libraryKey:String;
@@ -107,11 +103,11 @@ package Dungeon
             Logger.warn("createProp constant not found in GM data: " + constant);
             return;
          }
-         swfPath = DBFacade.buildFullDownloadPath(gmProp.SwfFilepath);
+         atlasPath = DBFacade.buildFullDownloadPath(gmProp.AtlasPath);
          assetClassName = gmProp.AssetClassName;
          isAnimated = isPropAnimated(assetClassName);
-         libraryKey = StarlingAssetMapper.getBiomeKeyFromPath(swfPath);
-         mAssetLoadingComponent.queueStarlingAssetsForProps(swfPath,isAnimated ? [assetClassName] : [],function():void
+         libraryKey = StarlingAssetMapper.getBiomeKeyFromPath(atlasPath);
+         mAssetLoadingComponent.queueStarlingAssetsForProps(atlasPath,isAnimated ? [assetClassName] : [],function():void
          {
             var _loc3_:Animation = null;
             var _loc2_:Texture = null;
@@ -122,7 +118,7 @@ package Dungeon
             var _loc1_:String = null;
             if(isAnimated)
             {
-               _loc3_ = mAssetLoadingComponent.createAnimationFromAtlas(StarlingAssetMapper.getActorAtlasKeyFromPath(swfPath),assetClassName);
+               _loc3_ = mAssetLoadingComponent.createAnimationFromAtlas(StarlingAssetMapper.getActorAtlasKeyFromPath(atlasPath),assetClassName);
                if(_loc3_ == null)
                {
                   _loc3_ = mAssetLoadingComponent.createAnimationFromAssetManager(assetClassName,libraryKey);
@@ -144,44 +140,12 @@ package Dungeon
                }
                _loc1_ = _loc2_ == null ? "no atlas texture for static prop" : "texture resolved but no textureLoadedCallback was provided";
             }
-            SwfFallbackDebug.report(mDBFacade,"PROP",constant + " (" + assetClassName + ")",swfPath,_loc1_);
-            loadSwfAsset(swfPath,assetClassName,assetLoadedCallback);
+            SwfFallbackDebug.report(mDBFacade,"PROP",constant + " (" + assetClassName + ")",atlasPath,"nothing drawn: " + _loc1_);
+            if(artMissingCallback != null)
+            {
+               artMissingCallback();
+            }
          });
-      }
-      
-      private function loadSwfAsset(swfPath:String, assetClassName:String, assetLoadedCallback:Function) : void
-      {
-         mAssetLoadingComponent.getSwfAsset(swfPath,function(param1:SwfAsset):void
-         {
-            var _loc2_:Class = param1.getClass(assetClassName);
-            var _loc3_:MovieClip = new _loc2_() as MovieClip;
-            if(_loc3_.totalFrames <= 1 && !hasAnimatedDescendant(_loc3_))
-            {
-               Logger.warnch("Starling","Prop did not load into Starling Pipeline: " + assetClassName);
-            }
-            assetLoadedCallback(_loc3_);
-         });
-      }
-      
-      private function hasAnimatedDescendant(container:DisplayObjectContainer) : Boolean
-      {
-         var _loc2_:int = 0;
-         var _loc3_:DisplayObject = null;
-         _loc2_ = 0;
-         while(_loc2_ < container.numChildren)
-         {
-            _loc3_ = container.getChildAt(_loc2_);
-            if(_loc3_ is MovieClip && MovieClip(_loc3_).totalFrames > 1)
-            {
-               return true;
-            }
-            if(_loc3_ is DisplayObjectContainer && hasAnimatedDescendant(DisplayObjectContainer(_loc3_)))
-            {
-               return true;
-            }
-            _loc2_++;
-         }
-         return false;
       }
    }
 }

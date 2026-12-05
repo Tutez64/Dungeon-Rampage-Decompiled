@@ -22,6 +22,10 @@ package Account
       
       public static const II_FIRST_MAPNODE_ID:uint = 50150;
       
+      public static const OPEN_CHEST_AWARD_FAILED:int = -537;
+      
+      public static const OPEN_CHEST_INSUFFICIENT_COINS:int = -1501;
+      
       protected var mDBFacade:DBFacade;
       
       private var mAvatars:Map;
@@ -79,6 +83,11 @@ package Account
          mResponseCallback = responseCallback;
          mParseErrorCallback = parseErrorCallback;
          mEventComponent = new EventComponent(mDBFacade);
+      }
+      
+      public static function isExplainedOpenChestError(errorId:int) : Boolean
+      {
+         return errorId == -537 || errorId == -1501;
       }
       
       public function listAllBoosters() : Array
@@ -838,8 +847,14 @@ package Account
          },function(param1:Error):void
          {
             delete mPendingChestRows[chestInstanceId];
-            mParseErrorCallback(param1);
-            errorCallback();
+            if(!isExplainedOpenChestError(param1.errorID))
+            {
+               mParseErrorCallback(param1);
+            }
+            if(errorCallback != null)
+            {
+               errorCallback(param1);
+            }
          });
       }
       
@@ -863,7 +878,10 @@ package Account
          {
             delete mPendingChestRows[chestInstanceId];
             mParseErrorCallback(param1);
-            errorCallback();
+            if(errorCallback != null)
+            {
+               errorCallback();
+            }
          });
       }
       
@@ -968,6 +986,7 @@ package Account
             {
                errorCallback(new Error("Trying to unequip an item that is not currently equipped.",-1));
             }
+            return;
          }
          rpcFunc = JSONRPCService.getFunction("unequipItemOffAvatar",mDBFacade.rpcRoot + "avatarmanager");
          rpcFunc(mDBFacade.dbAccountInfo.id,itemInfo.databaseId,mDBFacade.validationToken,function(param1:*):void
@@ -980,7 +999,10 @@ package Account
          },function(param1:Error):void
          {
             mParseErrorCallback(param1);
-            errorCallback();
+            if(errorCallback != null)
+            {
+               errorCallback();
+            }
          });
       }
       
@@ -1017,7 +1039,10 @@ package Account
          },function(param1:Error):void
          {
             mParseErrorCallback(param1);
-            errorCallback();
+            if(errorCallback != null)
+            {
+               errorCallback();
+            }
          });
       }
       
@@ -1054,7 +1079,10 @@ package Account
          },function(param1:Error):void
          {
             mParseErrorCallback(param1);
-            errorCallback();
+            if(errorCallback != null)
+            {
+               errorCallback();
+            }
          });
       }
       
@@ -1068,6 +1096,7 @@ package Account
             {
                errorCallback(new Error("Trying to unequip a pet that is not currently equipped.",-1));
             }
+            return;
          }
          rpcFunc = JSONRPCService.getFunction("unEquipPet",mDBFacade.rpcRoot + "avatarmanager");
          rpcFunc(mDBFacade.dbAccountInfo.id,petInfo.databaseId,mDBFacade.validationToken,function(param1:*):void
@@ -1080,7 +1109,10 @@ package Account
          },function(param1:Error):void
          {
             mParseErrorCallback(param1);
-            errorCallback();
+            if(errorCallback != null)
+            {
+               errorCallback();
+            }
          });
       }
       

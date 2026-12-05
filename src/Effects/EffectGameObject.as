@@ -12,7 +12,7 @@ package Effects
       
       protected var mEffectView:EffectView;
       
-      public var swfPath:String;
+      public var atlasPath:String;
       
       public var className:String;
       
@@ -20,24 +20,16 @@ package Effects
       
       public var fallbackCategory:String;
       
-      protected var mAssetLoadedCallback:Function;
-      
-      public function EffectGameObject(facade:DBFacade, swfPath:String, className:String, playRate:Number, remoteId:uint = 0, assetLoadedCallback:Function = null, iconInsert:EffectIconInsert = null, fallbackCategory:String = null)
+      public function EffectGameObject(facade:DBFacade, atlasPath:String, className:String, playRate:Number, remoteId:uint = 0, iconInsert:EffectIconInsert = null, fallbackCategory:String = null)
       {
-         this.swfPath = swfPath;
+         this.atlasPath = atlasPath;
          this.className = className;
          this.iconInsert = iconInsert;
          this.fallbackCategory = fallbackCategory;
-         mAssetLoadedCallback = assetLoadedCallback;
          super(facade,remoteId);
          this.layer = 20;
          this.init();
          mEffectView.setPlayRate(playRate);
-      }
-      
-      public function setAssetLoadedCallback(callback:Function) : void
-      {
-         mAssetLoadedCallback = callback;
       }
       
       public function setIconInsert(iconInsert:EffectIconInsert) : void
@@ -51,23 +43,17 @@ package Effects
       
       public function postCheckout(isNewObject:Boolean) : void
       {
-         if(!isNewObject && mAssetLoadedCallback != null && view.movieClipRenderer != null)
-         {
-            view.movieClipRenderer.clip.gotoAndStop(0);
-            mAssetLoadedCallback(view.movieClipRenderer.clip);
-         }
       }
       
       public function postCheckin() : void
       {
-         mAssetLoadedCallback = null;
          setIconInsert(null);
          mEffectView.stop();
       }
       
       public function getPoolKey() : String
       {
-         return swfPath + ":" + className;
+         return atlasPath + ":" + className;
       }
       
       override public function set position(pos:Vector3D) : void
@@ -78,8 +64,8 @@ package Effects
       
       override protected function buildView() : void
       {
-         mEffectView = new EffectView(mDBFacade,this,mAssetLoadedCallback);
-         MemoryTracker.track(mEffectView,"EffectView \'" + swfPath + ":" + className + "\' - created in EffectGameObject.buildView()","pool");
+         mEffectView = new EffectView(mDBFacade,this);
+         MemoryTracker.track(mEffectView,"EffectView \'" + atlasPath + ":" + className + "\' - created in EffectGameObject.buildView()","pool");
          this.view = mEffectView as FloorView;
       }
       
@@ -95,7 +81,6 @@ package Effects
       
       override public function destroy() : void
       {
-         mAssetLoadedCallback = null;
          mEffectView = null;
          super.destroy();
       }

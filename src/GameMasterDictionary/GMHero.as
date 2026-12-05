@@ -91,8 +91,6 @@ package GameMasterDictionary
       
       public var IsExclusive:Boolean;
       
-      public var Hidden:Boolean;
-      
       public var ExperienceToLevel:Vector.<ExpToLevel>;
       
       public var DefenseRating:Number;
@@ -141,7 +139,6 @@ package GameMasterDictionary
             UpgradeToSlotOffset.push(new Vector.<int>());
             ExperienceToLevel = new Vector.<ExpToLevel>();
             IsExclusive = Boolean(jsonAsset.IsExclusive);
-            Hidden = Boolean(jsonAsset.Hidden);
             AmtStat1 = Number(jsonAsset.AmtStat1);
             StatUpgrade1 = jsonAsset.StatUpgrade1;
             AmtStat2 = Number(jsonAsset.AmtStat2);

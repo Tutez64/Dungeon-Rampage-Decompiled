@@ -57,10 +57,13 @@ package DistributedObjects
    import UI.FriendManager.UIFriendManager;
    import UI.Hud.UIHud;
    import UI.Inventory.Chests.ChestBuyKeysPopUp;
+   import UI.Inventory.Chests.ChestEmptyPopUp;
    import UI.Inventory.Chests.ChestKeySlot;
+   import UI.Inventory.Chests.ChestNotEnoughCoinsPopUp;
    import UI.Inventory.Chests.ChestRevealPopUp;
    import UI.Inventory.UIInventory;
    import UI.Inventory.UIWeaponTooltip;
+   import UI.Popup.DBUIOneButtonPopup;
    import UI.Popup.DBUIPopup;
    import UI.Popup.DBUITwoButtonPopup;
    import UI.Popup.UIDistributedDungeonNextFloorSection;
@@ -90,8 +93,6 @@ package DistributedObjects
       private static const SCORE_REPORT_PATH:String = "Resources/Art2D/UI/db_UI_score_report.swf";
       
       private static const TOWN_PATH:String = "Resources/Art2D/UI/db_UI_town.swf";
-      
-      private static const DOOBER_SWF_PATH:String = "Resources/Art2D/Doobers/db_items_doobers.swf";
       
       private static const ITEM_CARD_LEVEL_REQUIREMENT:String = "ITEM_CARD_LEVEL_REQUIREMENT";
       
@@ -253,7 +254,7 @@ package DistributedObjects
       
       private var mSteamAvatarHolder:MovieClip;
       
-      private var mSteamAvatarMap:Map;
+      private var mSteamAvatarHelpers:Vector.<SteamAvatarHelper>;
       
       private var mDungeonSuccess:Boolean;
       
@@ -292,6 +293,8 @@ package DistributedObjects
       private var mLogicalWorkComponent:LogicalWorkComponent;
       
       private var mChestTransactionFailedPopup:DBUIPopup;
+      
+      private var mChestOpenFailedPopUp:DBUIOneButtonPopup;
       
       private var mAbandonChestPopUp:DBUITwoButtonPopup;
       
@@ -375,7 +378,7 @@ package DistributedObjects
             mChatBalloon = new Vector.<ChatBalloon>(4);
             mChatCloseTask = new Vector.<Task>(4);
             mChatEventComponent = new EventComponent(dbFacade);
-            mSteamAvatarMap = new Map();
+            mSteamAvatarHelpers = new Vector.<SteamAvatarHelper>();
             isSingleChestList = new Vector.<Boolean>();
             isSingleChestList = new Vector.<Boolean>();
             k = 0;
@@ -1158,7 +1161,7 @@ package DistributedObjects
             var _loc4_:UIButton = new UIButton(mDBFacade,iconContainer);
             _loc4_.rolloverFilter = DBGlobal.UI_ROLLOVER_FILTER;
             mAvatarButtons[playerIndex] = _loc4_;
-            loadSteamAvatar(dungeonReport.id,iconContainer);
+            loadSteamAvatarTooltip(dungeonReport.id,_loc4_);
             if(mTownHeader)
             {
                setupMenuNavigation();
@@ -1166,46 +1169,83 @@ package DistributedObjects
          });
       }
       
-      private function showSteamAvatar(playerId:uint) : void
+      private function showSteamAvatar(helper:SteamAvatarHelper) : void
       {
          if(!mSteamAvatarHolder)
          {
             return;
          }
-         var _loc2_:SteamAvatarHelper = mSteamAvatarMap.itemFor(playerId);
-         if(!_loc2_)
-         {
-            return;
-         }
-         mSteamAvatarHolder.addChild(_loc2_.pic);
+         mSteamAvatarHolder.addChild(helper.pic);
          mSteamAvatarHolder.visible = true;
-         var _loc3_:Point = mDBFacade.designLocalToGlobal(_loc2_.root,new Point(0,0));
-         mSteamAvatarHolder.x = _loc3_.x;
-         mSteamAvatarHolder.y = _loc3_.y - _loc2_.root.height / 2 - mSteamAvatarHolder.height / 2;
+         var _loc2_:Point = mDBFacade.designLocalToGlobal(helper.root,new Point(0,0));
+         mSteamAvatarHolder.x = _loc2_.x;
+         mSteamAvatarHolder.y = _loc2_.y - helper.root.height / 2 - mSteamAvatarHolder.height / 2;
       }
       
-      private function hideSteamAvatar(playerId:uint) : void
+      private function hideSteamAvatar(helper:SteamAvatarHelper) : void
       {
          if(!mSteamAvatarHolder)
          {
             return;
          }
          mSteamAvatarHolder.visible = false;
-         var _loc2_:SteamAvatarHelper = mSteamAvatarMap.itemFor(playerId);
-         if(!_loc2_)
+         if(mSteamAvatarHolder.contains(helper.pic))
          {
-            return;
+            mSteamAvatarHolder.removeChild(helper.pic);
          }
-         if(mSteamAvatarHolder.contains(_loc2_.pic))
+      }
+      
+      private function loadSteamAvatarTooltip(playerId:uint, avatarButton:UIButton) : void
+      {
+         loadSteamAvatarPic(playerId,function(param1:DisplayObject):void
          {
-            mSteamAvatarHolder.removeChild(_loc2_.pic);
-         }
+            var pic:DisplayObject = param1;
+            mAssetLoadingComponent.getSwfAsset(DBFacade.buildFullDownloadPath("Resources/Art2D/UI/db_UI_nametag.swf"),function(param1:SwfAsset):void
+            {
+               if(!avatarButton.root)
+               {
+                  return;
+               }
+               var _loc3_:Class = param1.getClass("fb_avatar_holder");
+               var _loc4_:MovieClip = new _loc3_();
+               _loc4_.addChild(pic);
+               avatarButton.tooltip = _loc4_;
+               var _loc5_:MovieClip = avatarButton.root;
+               var _loc2_:Point = mDBFacade.designLocalToGlobal(_loc5_,new Point(0,0));
+               _loc2_.y -= (_loc5_.height + _loc4_.height) / 2;
+               avatarButton.tooltipPos = _loc5_.globalToLocal(mDBFacade.scalingRoot.localToGlobal(_loc2_));
+            });
+         });
       }
       
       private function loadSteamAvatar(playerId:uint, root:MovieClip) : void
       {
+         loadSteamAvatarPic(playerId,function(param1:DisplayObject):void
+         {
+            var helper:SteamAvatarHelper;
+            var pic:DisplayObject = param1;
+            if(!root)
+            {
+               return;
+            }
+            helper = new SteamAvatarHelper();
+            helper.pic = pic;
+            helper.root = root;
+            mSteamAvatarHelpers.push(helper);
+            EventListeners.add(root,"rollOver",function(param1:MouseEvent):void
+            {
+               showSteamAvatar(helper);
+            });
+            EventListeners.add(root,"rollOut",function(param1:MouseEvent):void
+            {
+               hideSteamAvatar(helper);
+            });
+         });
+      }
+      
+      private function loadSteamAvatarPic(playerId:uint, loadedCallback:Function) : void
+      {
          var loader:Loader;
-         var picUrl:String;
          var url:URLRequest;
          var lc:LoaderContext;
          var go:GameObject = mFacade.gameObjectManager.getReferenceFromId(playerId);
@@ -1215,39 +1255,23 @@ package DistributedObjects
             return;
          }
          loader = new Loader();
-         picUrl = player.steamAvatarUrl;
-         url = new URLRequest(picUrl);
-         EventListeners.add(loader.contentLoaderInfo,"ioError",function():void
+         url = new URLRequest(player.steamAvatarUrl);
+         EventListeners.add(loader.contentLoaderInfo,"ioError",function(param1:Event):void
          {
          });
-         EventListeners.add(loader.contentLoaderInfo,"securityError",function():void
+         EventListeners.add(loader.contentLoaderInfo,"securityError",function(param1:Event):void
          {
          });
          EventListeners.add(loader.contentLoaderInfo,"complete",function(param1:Event):void
          {
-            var steamAvatarPic:DisplayObject;
-            var helper:SteamAvatarHelper;
-            var e:Event = param1;
-            if(!root || !mDBFacade || !mSteamAvatarMap)
+            if(!mDBFacade || !mSteamAvatarHelpers)
             {
                return;
             }
-            steamAvatarPic = loader;
-            steamAvatarPic.x -= 25;
-            steamAvatarPic.y -= 25;
-            steamAvatarPic.width = steamAvatarPic.height = 50;
-            helper = new SteamAvatarHelper();
-            helper.pic = steamAvatarPic;
-            helper.root = root;
-            mSteamAvatarMap.add(playerId,helper);
-            EventListeners.add(root,"rollOver",function(param1:MouseEvent):void
-            {
-               showSteamAvatar(playerId);
-            });
-            EventListeners.add(root,"rollOut",function(param1:MouseEvent):void
-            {
-               hideSteamAvatar(playerId);
-            });
+            loader.x -= 25;
+            loader.y -= 25;
+            loader.width = loader.height = 50;
+            loadedCallback(loader);
          });
          lc = new LoaderContext(true);
          lc.checkPolicyFile = true;
@@ -1308,6 +1332,7 @@ package DistributedObjects
          var updateRevealPopupCallback:Function;
          var details:Object;
          var callbackHelper:Function;
+         var openFailCode:int;
          if(mDBFacade.accountId != account_id)
          {
             return;
@@ -1363,26 +1388,46 @@ package DistributedObjects
          else
          {
             closeInfoPopup();
-            mChestTransactionFailedPopup = new DBUIPopup(mDBFacade,"",Locale.getString("TRANSACTION_FAILED"));
-            MemoryTracker.track(mChestTransactionFailedPopup,"DBUIPopup - created in DistributedDungeonSummary.TransactionResponse()");
-            mLogicalWorkComponent.doLater(1.5,function():void
-            {
-               if(mChestTransactionFailedPopup)
-               {
-                  mChestTransactionFailedPopup.destroy();
-                  mChestTransactionFailedPopup = null;
-               }
-            });
             if(!mTookLastItem)
             {
                if(mTreasureFoundPopup != null)
                {
                   closeKeyChestPopup();
                }
-               mChestRevealPopUp.destroy();
-               mChestRevealPopUp = null;
+               mSceneGraphComponent.fadeIn(0.5);
+               if(mChestRevealPopUp)
+               {
+                  mChestRevealPopUp.destroy();
+                  mChestRevealPopUp = null;
+               }
             }
-            loadNextChestPopUp();
+            openFailCode = int(offer_id);
+            if(!mTookLastItem && DBInventoryInfo.isExplainedOpenChestError(openFailCode))
+            {
+               if(mChestOpenFailedPopUp == null)
+               {
+                  mChestOpenFailedPopUp = openFailCode == -1501 ? new ChestNotEnoughCoinsPopUp(mDBFacade,chestOpenFailedPopUpClosed) : new ChestEmptyPopUp(mDBFacade,chestOpenFailedPopUpClosed);
+                  MemoryTracker.track(mChestOpenFailedPopUp,"Chest open failed popup - created in DistributedDungeonSummary.TransactionResponse()");
+               }
+            }
+            else
+            {
+               if(mChestTransactionFailedPopup)
+               {
+                  mChestTransactionFailedPopup.destroy();
+               }
+               mChestTransactionFailedPopup = new DBUIPopup(mDBFacade,"",Locale.getString("TRANSACTION_FAILED"));
+               MemoryTracker.track(mChestTransactionFailedPopup,"DBUIPopup - created in DistributedDungeonSummary.TransactionResponse()");
+               mLogicalWorkComponent.doLater(1.5,function(param1:GameClock = null):void
+               {
+                  if(mChestTransactionFailedPopup)
+                  {
+                     mChestTransactionFailedPopup.destroy();
+                     mChestTransactionFailedPopup = null;
+                  }
+               });
+               loadNextChestPopUp();
+            }
          }
          mEventComponent.addListener("DB_ACCOUNT_INFO_LOADED",function(param1:Event):void
          {
@@ -1522,12 +1567,20 @@ package DistributedObjects
       
       private function setupLoot() : void
       {
-         var mcr:MovieClipRenderer;
-         var loot:Array;
-         var yScale:Number;
-         for each(mcr in mChestRenderers)
+         var _loc5_:uint = 0;
+         var _loc1_:Array = null;
+         var _loc9_:int = 0;
+         var _loc11_:uint = 0;
+         var _loc7_:uint = 0;
+         var _loc4_:GMDoober = null;
+         var _loc12_:GMChest = null;
+         var _loc3_:String = null;
+         var _loc2_:String = null;
+         var _loc8_:Point = null;
+         var _loc10_:Array = null;
+         for each(var _loc14_:MovieClipRenderer in mChestRenderers)
          {
-            mcr.destroy();
+            _loc14_.destroy();
          }
          mChestRenderers.splice(0,mChestRenderers.length);
          mItemCount = 0;
@@ -1535,83 +1588,69 @@ package DistributedObjects
          mTeamBonusXPTick = new Vector.<uint>(4);
          mKillsTick = new Vector.<uint>(4);
          mItemCount = getPlayerSlotItemCount(0);
-         yScale = 0.5;
+         var _loc6_:Number = 0.5;
          if(mItemCount > 2)
          {
             mUILootSlots = mUILootSlotsFourTreasures;
-            yScale = 0.4;
+            _loc6_ = 0.4;
          }
          else
          {
             mUILootSlots = mUILootSlotsTwoTreasures;
          }
-         mAssetLoadingComponent.getSwfAsset(DBFacade.buildFullDownloadPath("Resources/Art2D/Doobers/db_items_doobers.swf"),function(param1:SwfAsset):void
+         var _loc13_:Array = mUILootSlots;
+         _loc5_ = 0;
+         while(_loc5_ < 4)
          {
-            var _loc9_:uint = 0;
-            var _loc2_:Array = null;
-            var _loc12_:int = 0;
-            var _loc5_:uint = 0;
-            var _loc10_:uint = 0;
-            var _loc7_:GMDoober = null;
-            var _loc8_:GMChest = null;
-            var _loc6_:String = null;
-            var _loc4_:String = null;
-            var _loc11_:Point = null;
-            var _loc3_:Array = null;
-            loot = mUILootSlots;
+            _loc1_ = [mDungeonReport[_loc5_].chest_type_1,mDungeonReport[_loc5_].chest_type_2,mDungeonReport[_loc5_].chest_type_3,mDungeonReport[_loc5_].chest_type_4];
             _loc9_ = 0;
-            while(_loc9_ < 4)
+            _loc11_ = 0;
+            while(_loc11_ < _loc1_.length)
             {
-               _loc2_ = [mDungeonReport[_loc9_].chest_type_1,mDungeonReport[_loc9_].chest_type_2,mDungeonReport[_loc9_].chest_type_3,mDungeonReport[_loc9_].chest_type_4];
-               _loc12_ = 0;
-               _loc5_ = 0;
-               while(_loc5_ < _loc2_.length)
+               if(_loc1_[_loc11_])
                {
-                  if(_loc2_[_loc5_])
-                  {
-                     _loc12_++;
-                  }
-                  _loc5_++;
+                  _loc9_++;
                }
-               if(_loc12_ > 2)
-               {
-                  _loc2_.sort(reverseChestTypeComparison);
-               }
-               else
-               {
-                  _loc2_.sort(compareChestTypes);
-               }
-               if(mDungeonReport[_loc9_].valid == true)
-               {
-                  _loc10_ = 0;
-                  while(_loc10_ < 4)
-                  {
-                     if(!(_loc2_[_loc10_] == 0 || loot[_loc9_][_loc10_] == null))
-                     {
-                        _loc7_ = mDBFacade.gameMaster.dooberById.itemFor(_loc2_[_loc10_]);
-                        if(_loc7_)
-                        {
-                           _loc8_ = mDBFacade.gameMaster.chestsById.itemFor(_loc7_.ChestId);
-                           _loc6_ = _loc8_.IconSwf;
-                           _loc4_ = _loc8_.IconName;
-                           if(isSingleChestList[_loc9_])
-                           {
-                              _loc10_ = 2;
-                           }
-                           _loc11_ = new Point(loot[_loc9_][_loc10_].x,loot[_loc9_][_loc10_].y);
-                           _loc3_ = mChestMovieClips;
-                           ChestInfo.loadItemIcon(_loc6_,_loc4_,mChestMovieClips[_loc9_][_loc10_],mDBFacade,150,150,mAssetLoadingComponent);
-                           mChestMovieClips[_loc9_][_loc10_].scaleX = mChestMovieClips[_loc9_][_loc10_].scaleY = yScale;
-                           mChestMovieClips[_loc9_][_loc10_].x = _loc11_.x;
-                           mChestMovieClips[_loc9_][_loc10_].y = _loc11_.y;
-                        }
-                     }
-                     _loc10_++;
-                  }
-               }
-               _loc9_++;
+               _loc11_++;
             }
-         });
+            if(_loc9_ > 2)
+            {
+               _loc1_.sort(reverseChestTypeComparison);
+            }
+            else
+            {
+               _loc1_.sort(compareChestTypes);
+            }
+            if(mDungeonReport[_loc5_].valid == true)
+            {
+               _loc7_ = 0;
+               while(_loc7_ < 4)
+               {
+                  if(!(_loc1_[_loc7_] == 0 || _loc13_[_loc5_][_loc7_] == null))
+                  {
+                     _loc4_ = mDBFacade.gameMaster.dooberById.itemFor(_loc1_[_loc7_]);
+                     if(_loc4_)
+                     {
+                        _loc12_ = mDBFacade.gameMaster.chestsById.itemFor(_loc4_.ChestId);
+                        _loc3_ = _loc12_.IconSwf;
+                        _loc2_ = _loc12_.IconName;
+                        if(isSingleChestList[_loc5_])
+                        {
+                           _loc7_ = 2;
+                        }
+                        _loc8_ = new Point(_loc13_[_loc5_][_loc7_].x,_loc13_[_loc5_][_loc7_].y);
+                        _loc10_ = mChestMovieClips;
+                        ChestInfo.loadItemIcon(_loc3_,_loc2_,mChestMovieClips[_loc5_][_loc7_],mDBFacade,150,150,mAssetLoadingComponent);
+                        mChestMovieClips[_loc5_][_loc7_].scaleX = mChestMovieClips[_loc5_][_loc7_].scaleY = _loc6_;
+                        mChestMovieClips[_loc5_][_loc7_].x = _loc8_.x;
+                        mChestMovieClips[_loc5_][_loc7_].y = _loc8_.y;
+                     }
+                  }
+                  _loc7_++;
+               }
+            }
+            _loc5_++;
+         }
          setupItemButtons();
       }
       
@@ -2255,6 +2294,12 @@ package DistributedObjects
          }
       }
       
+      private function chestOpenFailedPopUpClosed() : void
+      {
+         mChestOpenFailedPopUp = null;
+         loadNextChestPopUp();
+      }
+      
       private function closeInfoPopup() : void
       {
          if(!mInfoPopup)
@@ -2302,7 +2347,7 @@ package DistributedObjects
             {
                mChatCloseTask[playerIndex].destroy();
             }
-            mChatCloseTask[playerIndex] = mWorkComponent.doLater(5,function():void
+            mChatCloseTask[playerIndex] = mWorkComponent.doLater(5,function(param1:GameClock):void
             {
                mChatBalloon[playerIndex].hideBalloon();
             });
@@ -2408,7 +2453,7 @@ package DistributedObjects
             {
                mChatCloseTask[0].destroy();
             }
-            mChatCloseTask[0] = mWorkComponent.doLater(5,function():void
+            mChatCloseTask[0] = mWorkComponent.doLater(5,function(param1:GameClock):void
             {
                mChatBalloon[0].hideBalloon();
             });
@@ -2678,187 +2723,184 @@ package DistributedObjects
       
       private function setupUI() : void
       {
-         var movieClipRenderer:MovieClipRenderController;
-         var panel_idx:Array;
-         var stats_panels:Array;
-         var invInfo:DBInventoryInfo;
-         var i:uint;
-         var teamBonusUI:UIObject;
-         var xpBoosterUI:UIObject;
-         var goldBoosterUI:UIObject;
-         var titleText:String;
+         var _loc7_:uint = 0;
+         var _loc3_:UIObject = null;
+         var _loc2_:UIObject = null;
+         var _loc1_:UIObject = null;
+         var _loc10_:uint = 0;
+         var _loc6_:GMChest = null;
          if(mDBFacade.hud)
          {
             mDBFacade.hud.hideStacks();
          }
          mBgRenderer = new MovieClipRenderController(mDBFacade,mScoreReportRoot.bg);
          mBgRenderer.play();
-         movieClipRenderer = new MovieClipRenderController(mDBFacade,mScoreReportRoot.rays);
-         movieClipRenderer.play();
+         var _loc4_:MovieClipRenderController = new MovieClipRenderController(mDBFacade,mScoreReportRoot.rays);
+         _loc4_.play();
          mSceneGraphComponent.addChild(mScoreReportRoot,50);
          setupPortraits();
-         panel_idx = [0,1,2,3];
-         stats_panels = [mScoreReportRoot.stats_a,mScoreReportRoot.stats_b,mScoreReportRoot.stats_c,mScoreReportRoot.stats_d];
+         var _loc8_:Array = [0,1,2,3];
+         var _loc11_:Array = [mScoreReportRoot.stats_a,mScoreReportRoot.stats_b,mScoreReportRoot.stats_c,mScoreReportRoot.stats_d];
          mAddFriendButtons = [];
          mBlockFriendButtons = [];
          mReportPlayerButtons = [];
          mItemButtons = [];
-         invInfo = mDBFacade.dbAccountInfo.inventoryInfo;
-         mBoosterXP = invInfo.findHighestBoosterXP();
-         mBoosterGold = invInfo.findHighestBoosterGold();
-         i = 0;
-         while(i < 4)
+         var _loc9_:DBInventoryInfo = mDBFacade.dbAccountInfo.inventoryInfo;
+         mBoosterXP = _loc9_.findHighestBoosterXP();
+         mBoosterGold = _loc9_.findHighestBoosterGold();
+         _loc7_ = 0;
+         while(_loc7_ < 4)
          {
-            isSingleChestList[i] = mCurrentMapNode.MinTreasure == 1 && !mDungeonReport[i].receivedTrophy;
-            isSingleChestList[i] = false;
-            if((mDungeonReport[i].account_flags & 1) != 0)
+            isSingleChestList[_loc7_] = mCurrentMapNode.MinTreasure == 1 && !mDungeonReport[_loc7_].receivedTrophy;
+            isSingleChestList[_loc7_] = false;
+            if((mDungeonReport[_loc7_].account_flags & 1) != 0)
             {
-               stats_panels[i].pennant.visible = false;
+               _loc11_[_loc7_].pennant.visible = false;
             }
-            if(isSingleChestList[i])
+            if(isSingleChestList[_loc7_])
             {
-               stats_panels[i].stats.treasure.loot_slot_A1.visible = false;
-               stats_panels[i].stats.treasure.loot_slot_A2.visible = false;
-               stats_panels[i].stats.treasure.loot_slot_A3.visible = true;
+               _loc11_[_loc7_].stats.treasure.loot_slot_A1.visible = false;
+               _loc11_[_loc7_].stats.treasure.loot_slot_A2.visible = false;
+               _loc11_[_loc7_].stats.treasure.loot_slot_A3.visible = true;
             }
             else
             {
-               stats_panels[i].stats.treasure.loot_slot_A1.visible = true;
-               stats_panels[i].stats.treasure.loot_slot_A2.visible = true;
-               stats_panels[i].stats.treasure.loot_slot_A3.visible = false;
+               _loc11_[_loc7_].stats.treasure.loot_slot_A1.visible = true;
+               _loc11_[_loc7_].stats.treasure.loot_slot_A2.visible = true;
+               _loc11_[_loc7_].stats.treasure.loot_slot_A3.visible = false;
             }
-            Locale.setText(stats_panels[i].stats.xp_bar.bonus_xp_reveal.Bonus_XP,"SUMMARY_BONUS_XP");
-            Locale.setText(stats_panels[i].stats.kills.enemies_killed_reveal.Enemies_Killed,"SUMMARY_ENEMIES_KILLED");
-            Locale.setText(stats_panels[i].stats.treasure.treasure_text,"SUMMARY_TREASURE");
-            if(i == 0)
+            Locale.setText(_loc11_[_loc7_].stats.xp_bar.bonus_xp_reveal.Bonus_XP,"SUMMARY_BONUS_XP");
+            Locale.setText(_loc11_[_loc7_].stats.kills.enemies_killed_reveal.Enemies_Killed,"SUMMARY_ENEMIES_KILLED");
+            Locale.setText(_loc11_[_loc7_].stats.treasure.treasure_text,"SUMMARY_TREASURE");
+            if(_loc7_ == 0)
             {
-               Locale.setText(stats_panels[i].stats.text_booster,"ACTIVE_BOOSTERS");
-               stats_panels[i].stats.text_booster.visible = false;
+               Locale.setText(_loc11_[_loc7_].stats.text_booster,"ACTIVE_BOOSTERS");
+               _loc11_[_loc7_].stats.text_booster.visible = false;
                if(mBoosterXP)
                {
-                  mXPBoosterUI = new UIObject(mDBFacade,stats_panels[i].stats.boosterXP);
-                  mPlayerBoosterUIs[i].push(mXPBoosterUI);
-                  TextUtil.setText(stats_panels[i].stats.boosterXP.label,mBoosterXP.BuffInfo.Exp + "X");
-                  TextUtil.setText(stats_panels[i].stats.boosterXP.tooltip.title_label,mBoosterXP.StackInfo.Name);
-                  stats_panels[i].stats.boosterXP.visible = true;
+                  mXPBoosterUI = new UIObject(mDBFacade,_loc11_[_loc7_].stats.boosterXP);
+                  mPlayerBoosterUIs[_loc7_].push(mXPBoosterUI);
+                  TextUtil.setText(_loc11_[_loc7_].stats.boosterXP.label,mBoosterXP.BuffInfo.Exp + "X");
+                  TextUtil.setText(_loc11_[_loc7_].stats.boosterXP.tooltip.title_label,mBoosterXP.StackInfo.Name);
+                  _loc11_[_loc7_].stats.boosterXP.visible = true;
                   mCountDownTextXP = new CountdownTextTimer(mXPBoosterUI.tooltip.time_label,mBoosterXP.getEndDate(),GameClock.getWebServerDate,null,Locale.getString("BOOSTER_REMAINING"),"",Locale.getString("EXPIRED"));
                   mCountDownTextXP.start();
-                  stats_panels[i].stats.text_booster.visible = true;
+                  _loc11_[_loc7_].stats.text_booster.visible = true;
                }
                else
                {
-                  stats_panels[i].stats.boosterXP.visible = false;
+                  _loc11_[_loc7_].stats.boosterXP.visible = false;
                }
                if(mBoosterGold)
                {
-                  mCoinBoosterUI = new UIObject(mDBFacade,stats_panels[i].stats.boosterCoin);
-                  mPlayerBoosterUIs[i].push(mCoinBoosterUI);
-                  TextUtil.setText(stats_panels[i].stats.boosterCoin.label,mBoosterGold.BuffInfo.Gold + "X");
-                  TextUtil.setText(stats_panels[i].stats.boosterCoin.tooltip.title_label,mBoosterGold.StackInfo.Name);
-                  stats_panels[i].stats.boosterCoin.visible = true;
+                  mCoinBoosterUI = new UIObject(mDBFacade,_loc11_[_loc7_].stats.boosterCoin);
+                  mPlayerBoosterUIs[_loc7_].push(mCoinBoosterUI);
+                  TextUtil.setText(_loc11_[_loc7_].stats.boosterCoin.label,mBoosterGold.BuffInfo.Gold + "X");
+                  TextUtil.setText(_loc11_[_loc7_].stats.boosterCoin.tooltip.title_label,mBoosterGold.StackInfo.Name);
+                  _loc11_[_loc7_].stats.boosterCoin.visible = true;
                   mCountDownTextGold = new CountdownTextTimer(mCoinBoosterUI.tooltip.time_label,mBoosterGold.getEndDate(),GameClock.getWebServerDate,null,Locale.getString("BOOSTER_REMAINING"),"",Locale.getString("EXPIRED"));
                   mCountDownTextGold.start();
-                  stats_panels[i].stats.text_booster.visible = true;
+                  _loc11_[_loc7_].stats.text_booster.visible = true;
                }
                else
                {
-                  stats_panels[i].stats.boosterCoin.visible = false;
+                  _loc11_[_loc7_].stats.boosterCoin.visible = false;
                }
             }
-            mTeamBonusUI.add(i,new UIObject(mDBFacade,stats_panels[i].stats.crewbonus));
-            teamBonusUI = mTeamBonusUI.itemFor(i);
-            Locale.setText(teamBonusUI.root.header_crew_bonus_txt1,"TEAM_BONUS_TITLE_CREW",null,0.82);
-            Locale.setText(teamBonusUI.root.header_crew_bonus_txt2,"TEAM_BONUS_TITLE_BONUS",null,0.82);
-            Locale.setText(teamBonusUI.tooltip.title_label,"TEAM_BONUS_TOOLTIP_TITLE");
-            Locale.setText(teamBonusUI.tooltip.description_label,"TEAM_BONUS_TOOLTIP_DESCRIPTION");
-            TextUtil.setText(teamBonusUI.root.header_crew_bonus_number,String(mDungeonReport[i].totalAvatarsOwned - 1),0.73);
-            TextUtil.setText(teamBonusUI.root.xp,"0");
-            teamBonusUI.visible = false;
-            stats_panels[i].stats.doublexp_effect.visible = false;
-            stats_panels[i].stats.doublexp_effect_star.visible = false;
-            stats_panels[i].stats.doublxp_effect_flash_text.visible = false;
-            if(i > 0)
+            mTeamBonusUI.add(_loc7_,new UIObject(mDBFacade,_loc11_[_loc7_].stats.crewbonus));
+            _loc3_ = mTeamBonusUI.itemFor(_loc7_);
+            Locale.setText(_loc3_.root.header_crew_bonus_txt1,"TEAM_BONUS_TITLE_CREW",null,0.82);
+            Locale.setText(_loc3_.root.header_crew_bonus_txt2,"TEAM_BONUS_TITLE_BONUS",null,0.82);
+            Locale.setText(_loc3_.tooltip.title_label,"TEAM_BONUS_TOOLTIP_TITLE");
+            Locale.setText(_loc3_.tooltip.description_label,"TEAM_BONUS_TOOLTIP_DESCRIPTION");
+            TextUtil.setText(_loc3_.root.header_crew_bonus_number,String(mDungeonReport[_loc7_].totalAvatarsOwned - 1),0.73);
+            TextUtil.setText(_loc3_.root.xp,"0");
+            _loc3_.visible = false;
+            _loc11_[_loc7_].stats.doublexp_effect.visible = false;
+            _loc11_[_loc7_].stats.doublexp_effect_star.visible = false;
+            _loc11_[_loc7_].stats.doublxp_effect_flash_text.visible = false;
+            if(_loc7_ > 0)
             {
-               stats_panels[i].stats.add_button.visible = false;
-               stats_panels[i].stats.report_button.visible = false;
-               stats_panels[i].stats.block_button.visible = false;
-               stats_panels[i].stats.friend_indicator_icon.visible = false;
-               stats_panels[i].stats.boosterXP.visible = false;
-               stats_panels[i].stats.boosterCoin.visible = false;
-               if(mDungeonReport[i].boost_xp > 1)
+               _loc11_[_loc7_].stats.add_button.visible = false;
+               _loc11_[_loc7_].stats.report_button.visible = false;
+               _loc11_[_loc7_].stats.block_button.visible = false;
+               _loc11_[_loc7_].stats.friend_indicator_icon.visible = false;
+               _loc11_[_loc7_].stats.boosterXP.visible = false;
+               _loc11_[_loc7_].stats.boosterCoin.visible = false;
+               if(mDungeonReport[_loc7_].boost_xp > 1)
                {
-                  xpBoosterUI = new UIObject(mDBFacade,stats_panels[i].stats.boosterXP);
-                  mBoosterInfos.push(xpBoosterUI);
-                  mPlayerBoosterUIs[i].push(xpBoosterUI);
-                  stats_panels[i].stats.boosterXP.visible = true;
-                  TextUtil.setText(stats_panels[i].stats.boosterXP.label,mDungeonReport[i].boost_xp + "X");
-                  Locale.setText(stats_panels[i].stats.boosterXP.tooltip.title_label,"BOOST_XP_SUMMARY_TITLE");
-                  TextUtil.setText(stats_panels[i].stats.boosterXP.tooltip.time_label,Locale.getString("BOOST_XP_SUMMARY_DESCRIPTION") + mDungeonReport[i].boost_xp + "X");
+                  _loc2_ = new UIObject(mDBFacade,_loc11_[_loc7_].stats.boosterXP);
+                  mBoosterInfos.push(_loc2_);
+                  mPlayerBoosterUIs[_loc7_].push(_loc2_);
+                  _loc11_[_loc7_].stats.boosterXP.visible = true;
+                  TextUtil.setText(_loc11_[_loc7_].stats.boosterXP.label,mDungeonReport[_loc7_].boost_xp + "X");
+                  Locale.setText(_loc11_[_loc7_].stats.boosterXP.tooltip.title_label,"BOOST_XP_SUMMARY_TITLE");
+                  TextUtil.setText(_loc11_[_loc7_].stats.boosterXP.tooltip.time_label,Locale.getString("BOOST_XP_SUMMARY_DESCRIPTION") + mDungeonReport[_loc7_].boost_xp + "X");
                }
-               if(mDungeonReport[i].boost_gold > 1)
+               if(mDungeonReport[_loc7_].boost_gold > 1)
                {
-                  goldBoosterUI = new UIObject(mDBFacade,stats_panels[i].stats.boosterCoin);
-                  mBoosterInfos.push(goldBoosterUI);
-                  mPlayerBoosterUIs[i].push(goldBoosterUI);
-                  stats_panels[i].stats.boosterCoin.visible = true;
-                  TextUtil.setText(stats_panels[i].stats.boosterCoin.label,mDungeonReport[i].boost_gold + "X");
-                  Locale.setText(stats_panels[i].stats.boosterCoin.tooltip.title_label,"BOOST_GOLD_SUMMARY_TITLE");
-                  TextUtil.setText(stats_panels[i].stats.boosterCoin.tooltip.time_label,Locale.getString("BOOST_GOLD_SUMMARY_DESCRIPTION") + mDungeonReport[i].boost_gold + "X");
+                  _loc1_ = new UIObject(mDBFacade,_loc11_[_loc7_].stats.boosterCoin);
+                  mBoosterInfos.push(_loc1_);
+                  mPlayerBoosterUIs[_loc7_].push(_loc1_);
+                  _loc11_[_loc7_].stats.boosterCoin.visible = true;
+                  TextUtil.setText(_loc11_[_loc7_].stats.boosterCoin.label,mDungeonReport[_loc7_].boost_gold + "X");
+                  Locale.setText(_loc11_[_loc7_].stats.boosterCoin.tooltip.title_label,"BOOST_GOLD_SUMMARY_TITLE");
+                  TextUtil.setText(_loc11_[_loc7_].stats.boosterCoin.tooltip.time_label,Locale.getString("BOOST_GOLD_SUMMARY_DESCRIPTION") + mDungeonReport[_loc7_].boost_gold + "X");
                }
             }
-            stats_panels[i].stats.friend_name.visible = false;
-            if(i > 0)
+            _loc11_[_loc7_].stats.friend_name.visible = false;
+            if(_loc7_ > 0)
             {
-               if(mDBFacade.dbAccountInfo.isFriend(mDungeonReport[i].id))
+               if(mDBFacade.dbAccountInfo.isFriend(mDungeonReport[_loc7_].id))
                {
-                  stats_panels[i].stats.friend_indicator_icon.visible = true;
-                  stats_panels[i].stats.friend_name.visible = true;
-                  TextUtil.setText(stats_panels[i].stats.friend_name,mDungeonReport[i].name,Locale.summaryNameSizeModifier);
-                  stats_panels[i].stats.player_name.visible = false;
+                  _loc11_[_loc7_].stats.friend_indicator_icon.visible = true;
+                  _loc11_[_loc7_].stats.friend_name.visible = true;
+                  TextUtil.setText(_loc11_[_loc7_].stats.friend_name,mDungeonReport[_loc7_].name,Locale.summaryNameSizeModifier);
+                  _loc11_[_loc7_].stats.player_name.visible = false;
                }
                else
                {
-                  stats_panels[i].stats.friend_indicator_icon.visible = false;
-                  stats_panels[i].stats.friend_name.visible = false;
-                  stats_panels[i].stats.player_name.visible = true;
+                  _loc11_[_loc7_].stats.friend_indicator_icon.visible = false;
+                  _loc11_[_loc7_].stats.friend_name.visible = false;
+                  _loc11_[_loc7_].stats.player_name.visible = true;
                }
-               if(!stats_panels[i].stats.friend_indicator_icon.visible)
+               if(!_loc11_[_loc7_].stats.friend_indicator_icon.visible)
                {
-                  stats_panels[i].stats.add_button.visible = true;
-                  Locale.setText(stats_panels[i].stats.add_button.label,"ADD_FRIEND");
-                  mAddFriendButtons[i] = new UIButton(mDBFacade,stats_panels[i].stats.add_button);
-                  mAddFriendButtons[i].releaseCallback = addFriendCallback(mAddFriendButtons[i],i);
-                  stats_panels[i].stats.block_button.visible = true;
-                  Locale.setText(stats_panels[i].stats.block_button.label,"BLOCK");
-                  mBlockFriendButtons[i] = new UIButton(mDBFacade,stats_panels[i].stats.block_button);
-                  mBlockFriendButtons[i].releaseCallback = blockFriendCallback(mBlockFriendButtons[i],i);
-                  stats_panels[i].stats.report_button.visible = true;
-                  Locale.setText(stats_panels[i].stats.report_button.label,"REPORT");
-                  mReportPlayerButtons[i] = new UIButton(mDBFacade,stats_panels[i].stats.report_button);
-                  mReportPlayerButtons[i].releaseCallback = reportPlayerCallback(mReportPlayerButtons[i],i);
+                  _loc11_[_loc7_].stats.add_button.visible = true;
+                  Locale.setText(_loc11_[_loc7_].stats.add_button.label,"ADD_FRIEND");
+                  mAddFriendButtons[_loc7_] = new UIButton(mDBFacade,_loc11_[_loc7_].stats.add_button);
+                  mAddFriendButtons[_loc7_].releaseCallback = addFriendCallback(mAddFriendButtons[_loc7_],_loc7_);
+                  _loc11_[_loc7_].stats.block_button.visible = true;
+                  Locale.setText(_loc11_[_loc7_].stats.block_button.label,"BLOCK");
+                  mBlockFriendButtons[_loc7_] = new UIButton(mDBFacade,_loc11_[_loc7_].stats.block_button);
+                  mBlockFriendButtons[_loc7_].releaseCallback = blockFriendCallback(mBlockFriendButtons[_loc7_],_loc7_);
+                  _loc11_[_loc7_].stats.report_button.visible = true;
+                  Locale.setText(_loc11_[_loc7_].stats.report_button.label,"REPORT");
+                  mReportPlayerButtons[_loc7_] = new UIButton(mDBFacade,_loc11_[_loc7_].stats.report_button);
+                  mReportPlayerButtons[_loc7_].releaseCallback = reportPlayerCallback(mReportPlayerButtons[_loc7_],_loc7_);
                }
             }
-            if(i == 0)
+            if(_loc7_ == 0)
             {
-               mXPBonusStarEffect = stats_panels[i].stats.doublexp_effect_star;
-               mXPBonusBarEffect = stats_panels[i].stats.doublexp_effect;
-               mXPBonusTextFlash = stats_panels[i].stats.doublxp_effect_flash_text;
+               mXPBonusStarEffect = _loc11_[_loc7_].stats.doublexp_effect_star;
+               mXPBonusBarEffect = _loc11_[_loc7_].stats.doublexp_effect;
+               mXPBonusTextFlash = _loc11_[_loc7_].stats.doublxp_effect_flash_text;
                mXPBonusText = mXPBonusTextFlash.doublexp_text;
             }
-            stats_panels[i].visible = mDungeonReport[i].valid;
-            TextUtil.setText(stats_panels[i].stats.kills.enemies_killed.kills,mDungeonReport[i].kills.toString());
-            TextUtil.setText(stats_panels[i].stats.xp_bar.bonus_xp.xp,"0");
-            stats_panels[i].stats.xp_bar.tooltip.visible = false;
-            mItemButtons[i] = [];
-            i = i + 1;
+            _loc11_[_loc7_].visible = mDungeonReport[_loc7_].valid;
+            TextUtil.setText(_loc11_[_loc7_].stats.kills.enemies_killed.kills,mDungeonReport[_loc7_].kills.toString());
+            TextUtil.setText(_loc11_[_loc7_].stats.xp_bar.bonus_xp.xp,"0");
+            _loc11_[_loc7_].stats.xp_bar.tooltip.visible = false;
+            mItemButtons[_loc7_] = [];
+            _loc7_++;
          }
          TextUtil.setText(mScoreReportRoot.bg.banner_text.dungeon_title,mDungeonName != null ? mDungeonName.toUpperCase() : "DUNGEON NAME");
-         titleText = this.dungeonSuccess ? Locale.getString("VICTORY") : Locale.getString("DUNGEON_FAILED");
+         var _loc5_:String = this.dungeonSuccess ? Locale.getString("VICTORY") : Locale.getString("DUNGEON_FAILED");
          if(mCurrentMapNode.InfiniteDungeon != null)
          {
-            titleText = Locale.getString("CASHED_OUT");
+            _loc5_ = Locale.getString("CASHED_OUT");
          }
-         TextUtil.setText(mScoreReportRoot.bg.banner_text.title,titleText);
+         TextUtil.setText(mScoreReportRoot.bg.banner_text.title,_loc5_);
          setupXPBars();
          setupLoot();
          setupChat();
@@ -2882,20 +2924,12 @@ package DistributedObjects
          }
          if(mDungeonReport[0].receivedTrophy)
          {
-            mAssetLoadingComponent.getSwfAsset(DBFacade.buildFullDownloadPath("Resources/Art2D/Doobers/db_items_doobers.swf"),function(param1:SwfAsset):void
+            _loc10_ = mDungeonReport[0].loot_type_2 > 0 ? mDungeonReport[0].loot_type_2 : mDungeonReport[0].loot_type_1;
+            if(_loc10_ && !mCurrentMapNode.InfiniteDungeon)
             {
-               var _loc4_:GMChest = null;
-               var _loc3_:String = null;
-               var _loc2_:String = null;
-               var _loc5_:uint = mDungeonReport[0].loot_type_2 > 0 ? mDungeonReport[0].loot_type_2 : mDungeonReport[0].loot_type_1;
-               if(_loc5_ && !mCurrentMapNode.InfiniteDungeon)
-               {
-                  _loc4_ = mDBFacade.gameMaster.chestsById.itemFor(_loc5_);
-                  _loc3_ = _loc4_.IconSwf;
-                  _loc2_ = _loc4_.IconName;
-                  ChestInfo.loadItemIcon(_loc3_,_loc2_,mScoreReportRoot.achievement.chest,mDBFacade,400,150,mAssetLoadingComponent);
-               }
-            });
+               _loc6_ = mDBFacade.gameMaster.chestsById.itemFor(_loc10_);
+               ChestInfo.loadItemIcon(_loc6_.IconSwf,_loc6_.IconName,mScoreReportRoot.achievement.chest,mDBFacade,400,150,mAssetLoadingComponent);
+            }
          }
          if(mScoreReportRoot.achievement.chest)
          {
@@ -2937,7 +2971,11 @@ package DistributedObjects
          var rpcSuccessCallback:Function = function(param1:*):void
          {
             var _loc2_:Object = null;
-            if(param1 == null || param1.length <= 0)
+            if(param1 === false)
+            {
+               mEventComponent.dispatchEvent(new FriendSummaryNewsFeedEvent("FRIEND_SUMMARY_NEWS_FEED_MESSAGE_EVENT",Locale.getString("Friend_Request_Sent_to_"),iconMC,personName));
+            }
+            else if(param1 == null || param1.length <= 0)
             {
                Logger.warn("Komo?");
             }
@@ -3077,11 +3115,10 @@ package DistributedObjects
       
       override public function destroy() : void
       {
+         var _loc5_:int = 0;
          var _loc6_:int = 0;
-         var _loc7_:int = 0;
-         var _loc3_:SteamAvatarHelper = null;
-         var _loc5_:uint = 0;
-         var _loc8_:uint = 0;
+         var _loc4_:uint = 0;
+         var _loc7_:uint = 0;
          if(mCountDownTextXP != null)
          {
             mCountDownTextXP.destroy();
@@ -3090,9 +3127,9 @@ package DistributedObjects
          {
             mCountDownTextGold.destroy();
          }
-         for each(var _loc4_:UIObject in mTeamBonusUI)
+         for each(var _loc3_:UIObject in mTeamBonusUI)
          {
-            _loc4_.destroy();
+            _loc3_.destroy();
          }
          mTeamBonusUI = null;
          mSmashSfx = null;
@@ -3104,11 +3141,11 @@ package DistributedObjects
          }
          if(mChestKeySlots)
          {
-            _loc6_ = 0;
-            while(_loc6_ < mChestKeySlots.length)
+            _loc5_ = 0;
+            while(_loc5_ < mChestKeySlots.length)
             {
-               mChestKeySlots[_loc6_].destroy();
-               _loc6_++;
+               mChestKeySlots[_loc5_].destroy();
+               _loc5_++;
             }
          }
          mChestKeySlots = null;
@@ -3126,16 +3163,16 @@ package DistributedObjects
             mUIInventory.destroy();
             mUIInventory = null;
          }
-         _loc5_ = 0;
-         while(_loc5_ < 4)
+         _loc4_ = 0;
+         while(_loc4_ < 4)
          {
-            _loc7_ = 0;
-            while(_loc7_ < 2)
+            _loc6_ = 0;
+            while(_loc6_ < 2)
             {
-               mSceneGraphComponent.removeChild(mChestMovieClips[_loc5_][_loc7_]);
-               _loc7_++;
+               mSceneGraphComponent.removeChild(mChestMovieClips[_loc4_][_loc6_]);
+               _loc6_++;
             }
-            _loc5_++;
+            _loc4_++;
          }
          mChestMovieClips = null;
          mDBFacade.regainFocus();
@@ -3144,17 +3181,11 @@ package DistributedObjects
             mSceneGraphComponent.removeChild(mSteamAvatarHolder);
          }
          mSteamAvatarHolder = null;
-         var _loc1_:Array = mSteamAvatarMap.keysToArray();
-         for each(var _loc10_:uint in _loc1_)
+         for each(var _loc2_:SteamAvatarHelper in mSteamAvatarHelpers)
          {
-            _loc3_ = mSteamAvatarMap.itemFor(_loc10_);
-            if(_loc3_)
-            {
-               _loc3_.destroy();
-            }
-            _loc3_ = null;
+            _loc2_.destroy();
          }
-         mSteamAvatarMap.clear();
+         mSteamAvatarHelpers.length = 0;
          closeBoosterPopup();
          closeDRFriendBlockPopup();
          closeDRReportPlayerPopup();
@@ -3166,6 +3197,11 @@ package DistributedObjects
          {
             mChestTransactionFailedPopup.destroy();
             mChestTransactionFailedPopup = null;
+         }
+         if(mChestOpenFailedPopUp != null)
+         {
+            mChestOpenFailedPopUp.destroy();
+            mChestOpenFailedPopUp = null;
          }
          mDBFacade.menuNavigationController.removeLayer("DISTRIBUTED_DUNGEON_SUMMARY");
          mEventComponent.destroy();
@@ -3180,51 +3216,51 @@ package DistributedObjects
          mXPBonusBarEffect = null;
          mXPBonusTextFlash = null;
          mXPBonusText = null;
-         _loc5_ = 0;
-         while(_loc5_ < mAddFriendButtons.length)
+         _loc4_ = 0;
+         while(_loc4_ < mAddFriendButtons.length)
          {
-            if(mAddFriendButtons[_loc5_])
+            if(mAddFriendButtons[_loc4_])
             {
-               mAddFriendButtons[_loc5_].destroy();
+               mAddFriendButtons[_loc4_].destroy();
             }
-            _loc5_++;
+            _loc4_++;
          }
          mAddFriendButtons = null;
-         _loc5_ = 0;
-         while(_loc5_ < mBlockFriendButtons.length)
+         _loc4_ = 0;
+         while(_loc4_ < mBlockFriendButtons.length)
          {
-            if(mBlockFriendButtons[_loc5_])
+            if(mBlockFriendButtons[_loc4_])
             {
-               mBlockFriendButtons[_loc5_].destroy();
+               mBlockFriendButtons[_loc4_].destroy();
             }
-            _loc5_++;
+            _loc4_++;
          }
          mBlockFriendButtons = null;
-         _loc5_ = 0;
-         while(_loc5_ < mReportPlayerButtons.length)
+         _loc4_ = 0;
+         while(_loc4_ < mReportPlayerButtons.length)
          {
-            if(mReportPlayerButtons[_loc5_])
+            if(mReportPlayerButtons[_loc4_])
             {
-               mReportPlayerButtons[_loc5_].destroy();
+               mReportPlayerButtons[_loc4_].destroy();
             }
-            _loc5_++;
+            _loc4_++;
          }
          mReportPlayerButtons = null;
-         _loc5_ = 0;
-         while(_loc5_ < mBoosterInfos.length)
+         _loc4_ = 0;
+         while(_loc4_ < mBoosterInfos.length)
          {
-            mBoosterInfos[_loc5_].destroy();
-            _loc5_++;
+            mBoosterInfos[_loc4_].destroy();
+            _loc4_++;
          }
          mBoosterInfos = null;
-         _loc5_ = 0;
-         while(_loc5_ < mAvatarButtons.length)
+         _loc4_ = 0;
+         while(_loc4_ < mAvatarButtons.length)
          {
-            if(mAvatarButtons[_loc5_])
+            if(mAvatarButtons[_loc4_])
             {
-               mAvatarButtons[_loc5_].destroy();
+               mAvatarButtons[_loc4_].destroy();
             }
-            _loc5_++;
+            _loc4_++;
          }
          mAvatarButtons = null;
          if(mXPBoosterUI)
@@ -3238,20 +3274,20 @@ package DistributedObjects
          }
          mCoinBoosterUI = null;
          mPlayerBoosterUIs = null;
-         _loc5_ = 0;
-         while(_loc5_ < 4)
+         _loc4_ = 0;
+         while(_loc4_ < 4)
          {
-            _loc8_ = 0;
-            while(_loc8_ < 2)
+            _loc7_ = 0;
+            while(_loc7_ < 2)
             {
-               if(mItemButtons[_loc5_][_loc8_])
+               if(mItemButtons[_loc4_][_loc7_])
                {
-                  mItemButtons[_loc5_][_loc8_].destroy();
-                  mItemButtons[_loc5_][_loc8_] = null;
+                  mItemButtons[_loc4_][_loc7_].destroy();
+                  mItemButtons[_loc4_][_loc7_] = null;
                }
-               _loc8_++;
+               _loc7_++;
             }
-            _loc5_++;
+            _loc4_++;
          }
          mItemButtons = null;
          if(mTownHeader)
@@ -3287,11 +3323,11 @@ package DistributedObjects
          }
          mUIChatLog.enabledChatEnterEvent = true;
          mUIChatLog.destroy();
-         _loc5_ = 0;
-         while(_loc5_ < mChestRenderers.length)
+         _loc4_ = 0;
+         while(_loc4_ < mChestRenderers.length)
          {
-            mChestRenderers[_loc5_].destroy();
-            _loc5_++;
+            mChestRenderers[_loc4_].destroy();
+            _loc4_++;
          }
          mChestRenderers = null;
          isSingleChestList.length = 0;
@@ -3305,8 +3341,7 @@ package DistributedObjects
          mDungeonReport.length = 0;
          mDungeonReport = null;
          mEventComponent = null;
-         mSteamAvatarMap.clear();
-         mSteamAvatarMap = null;
+         mSteamAvatarHelpers = null;
          mNetworkComponent = null;
          mPlayerIsTypingNotification = null;
          mRarityMap.clear();
@@ -3320,13 +3355,13 @@ package DistributedObjects
          mUILootSlotsFourTreasures = null;
          mUILootSlotsTwoTreasures.length = 0;
          mUILootSlotsTwoTreasures = null;
-         for each(var _loc9_:Array in mWeapons)
+         for each(var _loc8_:Array in mWeapons)
          {
-            for each(var _loc2_:UIObject in _loc9_)
+            for each(var _loc1_:UIObject in _loc8_)
             {
-               if(_loc2_)
+               if(_loc1_)
                {
-                  _loc2_.destroy();
+                  _loc1_.destroy();
                }
             }
          }

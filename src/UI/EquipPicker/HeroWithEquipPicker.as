@@ -98,7 +98,7 @@ package UI.EquipPicker
          mEventComponent.removeAllListeners();
          mEventComponent.addListener("OnSteamInputGlyphsChanged",onSteamInputGlyphsChanged);
          mEventComponent.addListener("ControllerConnectionChangedEvent",onControllerConnectionChanged);
-         if(mDBFacade.steamInputManager.isSteamInputReady)
+         if(mDBFacade.steamInputManager.wantsControllerPrompts)
          {
             initControllerIcons();
          }
@@ -133,7 +133,7 @@ package UI.EquipPicker
       
       private function onSteamInputGlyphsChanged(inEvent:Event) : void
       {
-         if(mDBFacade.steamInputManager.isSteamInputReady)
+         if(mDBFacade.steamInputManager.wantsControllerPrompts)
          {
             initControllerIcons();
          }
@@ -142,7 +142,7 @@ package UI.EquipPicker
       private function onControllerConnectionChanged(inEvent:Event) : void
       {
          hideAndUnloadControllerIcons();
-         if(mDBFacade.steamInputManager.isSteamInputReady)
+         if(mDBFacade.steamInputManager.wantsControllerPrompts)
          {
             initControllerIcons();
          }
@@ -316,42 +316,38 @@ package UI.EquipPicker
       
       private function selectAdjacentHero(direction:int) : void
       {
-         var _loc6_:Vector.<GMHero> = mDBFacade.gameMaster.Heroes;
-         if(_loc6_.length == 0)
+         var _loc5_:Vector.<GMHero> = mDBFacade.gameMaster.Heroes;
+         if(_loc5_.length == 0)
          {
             return;
          }
-         var _loc5_:int = selectedHeroIndex;
-         if(_loc5_ < 0 || _loc5_ >= _loc6_.length)
+         var _loc4_:int = selectedHeroIndex;
+         if(_loc4_ < 0 || _loc4_ >= _loc5_.length)
          {
-            _loc5_ = 0;
+            _loc4_ = 0;
          }
-         var _loc2_:Boolean = mDBFacade.dbConfigManager.getConfigBoolean("want_hidden_heroes",false);
-         var _loc4_:int = _loc5_;
-         while(true)
+         var _loc3_:int = _loc4_;
+         do
          {
-            _loc4_ = (_loc4_ + direction + _loc6_.length) % _loc6_.length;
-            if(!(_loc4_ != _loc5_ && (_loc6_[_loc4_].Hidden && !_loc2_ || !mAllowSelectingUnownedHeroes && !mDBFacade.dbAccountInfo.inventoryInfo.ownsItem(_loc6_[_loc4_].Id))))
-            {
-               break;
-            }
+            _loc3_ = (_loc3_ + direction + _loc5_.length) % _loc5_.length;
          }
-         if(_loc4_ == _loc5_)
+         while(_loc3_ != _loc4_ && !mAllowSelectingUnownedHeroes && !mDBFacade.dbAccountInfo.inventoryInfo.ownsItem(_loc5_[_loc3_].Id));
+         if(_loc3_ == _loc4_)
          {
             return;
          }
-         if(_loc4_ < mCurrentStartIndex)
+         if(_loc3_ < mCurrentStartIndex)
          {
-            mCurrentStartIndex = _loc4_;
+            mCurrentStartIndex = _loc3_;
          }
-         else if(_loc4_ >= mCurrentStartIndex + mHeroSlots.length)
+         else if(_loc3_ >= mCurrentStartIndex + mHeroSlots.length)
          {
-            mCurrentStartIndex = _loc4_ - (mHeroSlots.length - 1);
+            mCurrentStartIndex = _loc3_ - (mHeroSlots.length - 1);
          }
          populateHeroSlots();
-         var _loc3_:HeroElement = mHeroSlots[_loc4_ - mCurrentStartIndex];
-         heroClicked(_loc3_,mDBFacade.dbAccountInfo.inventoryInfo.ownsItem(_loc3_.gmHero.Id));
-         mDBFacade.menuNavigationController.setFocusedUiObject(_loc3_);
+         var _loc2_:HeroElement = mHeroSlots[_loc3_ - mCurrentStartIndex];
+         heroClicked(_loc2_,mDBFacade.dbAccountInfo.inventoryInfo.ownsItem(_loc2_.gmHero.Id));
+         mDBFacade.menuNavigationController.setFocusedUiObject(_loc2_);
       }
       
       private function rotateRosterLeft() : void
@@ -485,7 +481,7 @@ package UI.EquipPicker
          while(_loc2_ < mHeroSlots.length)
          {
             mHeroSlots[_loc2_].clear();
-            if(_loc1_ < _loc3_.length && (!_loc3_[_loc1_].Hidden || mDBFacade.dbConfigManager.getConfigBoolean("want_hidden_heroes",false)))
+            if(_loc1_ < _loc3_.length)
             {
                mHeroSlots[_loc2_].gmHero = _loc3_[_loc1_];
             }

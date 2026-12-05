@@ -245,7 +245,7 @@ package UI.Hud
          {
             mChatBalloonVanishTask.destroy();
          }
-         mChatBalloonVanishTask = mLogicalWorkComponent.doLater(5,function():void
+         mChatBalloonVanishTask = mLogicalWorkComponent.doLater(5,function(param1:GameClock):void
          {
             mChatBalloon.visible = false;
          });

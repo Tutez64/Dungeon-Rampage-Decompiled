@@ -2,18 +2,29 @@ package SteamInput
 {
    import Brain.AssetRepository.AssetLoader;
    import Brain.Event.EventComponent;
+   import Brain.Event.EventListeners;
    import Brain.Logger.Logger;
    import Facade.DBFacade;
    import com.amanitadesign.steam.FRESteamWorks;
+   import com.amanitadesign.steam.SteamEvent;
    import flash.display.DisplayObject;
    import flash.display.Stage;
+   import flash.events.Event;
+   import flash.events.FocusEvent;
+   import flash.events.KeyboardEvent;
+   import flash.events.MouseEvent;
    import flash.filesystem.File;
    import flash.geom.Rectangle;
    import flash.geom.Vector3D;
    import flash.utils.Dictionary;
+   import flash.utils.getTimer;
    
    public class SteamInputManager
    {
+      
+      private static const STEAM_KEYBOARD_CLOSE_MOUSE_GUARD_MS:int = 300;
+      
+      private static const MOUSE_GUARD_PRIORITY:int = 100000;
       
       private static const GAMEPAD_DEADZONE_TOLERANCE:Number = 0.05;
       
@@ -36,6 +47,24 @@ package SteamInput
       private var mIsSteamInputManagerEnabled:Boolean = false;
       
       private var mControllerWasConnectedLastUpdate:Boolean = false;
+      
+      private var mLastInputWasController:Boolean = false;
+      
+      private var mControllerPromptsWereWanted:Boolean = false;
+      
+      private var mIsSpoofingKeyboardEvents:Boolean = false;
+      
+      private var mSteamKeyboardField:DisplayObject;
+      
+      private var mMouseGuardUntil:int = -2147483648;
+      
+      private var mSwallowingMousePress:Boolean = false;
+      
+      private var mSwallowingMouseClick:Boolean = false;
+      
+      private var mMouseFocusTarget:Object;
+      
+      private var mStageRef:Stage;
       
       private var mHandlesToSteamControllers:Dictionary = new Dictionary();
       
@@ -61,6 +90,10 @@ package SteamInput
       
       private var mIsInActionSetWarningState:Boolean = false;
       
+      private var mChatScrollTargets:Dictionary = new Dictionary(true);
+      
+      private var mChatScrollRepeater:ChatScrollRepeater = new ChatScrollRepeater();
+      
       public function SteamInputManager(inDBFacade:DBFacade, inSteamworks:FRESteamWorks, stageRef:Stage, isSteamInputManagerEnabled:Boolean = true)
       {
          super();
@@ -70,6 +103,22 @@ package SteamInput
          mEventComponent = new EventComponent(inDBFacade);
          mControllerRumble = new ControllerRumble(inDBFacade,inSteamworks);
          mKeyboardEventSpoofer = new KeyboardEventSpoofer(stageRef,inDBFacade.keyBindings);
+         mStageRef = stageRef;
+         if(mStageRef != null)
+         {
+            EventListeners.add(mStageRef,"keyDown",onKeyboardOrMouseInput,true);
+            EventListeners.add(mStageRef,"mouseDown",onKeyboardOrMouseInput,true);
+            EventListeners.add(mStageRef,"mouseWheel",onKeyboardOrMouseInput,true);
+            EventListeners.add(mStageRef,"mouseDown",guardMouseAfterSteamKeyboard,true,100000);
+            EventListeners.add(mStageRef,"mouseUp",guardMouseAfterSteamKeyboard,true,100000);
+            EventListeners.add(mStageRef,"click",guardMouseAfterSteamKeyboard,true,100000);
+            EventListeners.add(mStageRef,"mouseFocusChange",guardMouseFocusAfterSteamKeyboard,true,100000);
+            EventListeners.add(mStageRef,"focusOut",onFocusOut,true);
+         }
+         if(mSteamworks != null)
+         {
+            EventListeners.add(mSteamworks,SteamEvent.STEAM_RESPONSE,onSteamResponse);
+         }
       }
       
       private static function controllerHasActiveInput(steamController:SteamController) : Boolean
@@ -98,6 +147,30 @@ package SteamInput
          }
       }
       
+      private function onKeyboardOrMouseInput(event:Event) : void
+      {
+         if(mIsSpoofingKeyboardEvents || !mLastInputWasController)
+         {
+            return;
+         }
+         if(event is KeyboardEvent && isSteamKeyboardTyping)
+         {
+            return;
+         }
+         mLastInputWasController = false;
+         notifyIfControllerPromptsChanged();
+      }
+      
+      private function notifyIfControllerPromptsChanged() : void
+      {
+         if(mEventComponent == null || mControllerPromptsWereWanted == wantsControllerPrompts)
+         {
+            return;
+         }
+         mControllerPromptsWereWanted = wantsControllerPrompts;
+         mEventComponent.dispatchEvent(new ControllerConnectionChangedEvent(mControllerPromptsWereWanted));
+      }
+      
       public function openBindingPanel() : void
       {
          var _loc1_:SteamController = glyphController;
@@ -118,6 +191,23 @@ package SteamInput
       
       public function destroy() : void
       {
+         if(mStageRef != null)
+         {
+            EventListeners.remove(mStageRef,"keyDown",onKeyboardOrMouseInput,true);
+            EventListeners.remove(mStageRef,"mouseDown",onKeyboardOrMouseInput,true);
+            EventListeners.remove(mStageRef,"mouseWheel",onKeyboardOrMouseInput,true);
+            EventListeners.remove(mStageRef,"mouseDown",guardMouseAfterSteamKeyboard,true);
+            EventListeners.remove(mStageRef,"mouseUp",guardMouseAfterSteamKeyboard,true);
+            EventListeners.remove(mStageRef,"click",guardMouseAfterSteamKeyboard,true);
+            EventListeners.remove(mStageRef,"mouseFocusChange",guardMouseFocusAfterSteamKeyboard,true);
+            EventListeners.remove(mStageRef,"focusOut",onFocusOut,true);
+            mStageRef = null;
+         }
+         if(mSteamworks != null)
+         {
+            EventListeners.remove(mSteamworks,SteamEvent.STEAM_RESPONSE,onSteamResponse);
+         }
+         mSteamKeyboardField = null;
          mControllerRumble.stopAll();
          mControllerRumble.update(mConnectedSteamControllers);
          mControllerRumble = null;
@@ -150,14 +240,75 @@ package SteamInput
          reconcileControllerStateAndNotify();
          updateControllers();
          var _loc1_:Boolean = updateLastActiveController();
+         if(_loc1_)
+         {
+            mLastInputWasController = true;
+         }
          updateActionOrigins();
+         notifyIfControllerPromptsChanged();
          mControllerRumble.update(mConnectedSteamControllers);
-         mKeyboardEventSpoofer.update(this);
+         mIsSpoofingKeyboardEvents = true;
+         try
+         {
+            mKeyboardEventSpoofer.update(this);
+         }
+         finally
+         {
+            mIsSpoofingKeyboardEvents = false;
+         }
          if(_loc1_)
          {
             mDBFacade.mouseCursorManager.hideMouseCursor();
          }
+         updateChatScroll(getTimer());
          fireButtonEvents();
+      }
+      
+      public function registerChatScrollTarget(target:IChatScrollTarget) : void
+      {
+         mChatScrollTargets[target] = true;
+      }
+      
+      public function unregisterChatScrollTarget(target:IChatScrollTarget) : void
+      {
+         delete mChatScrollTargets[target];
+      }
+      
+      public function get chatScrollTargetCount() : int
+      {
+         var _loc1_:int = 0;
+         for(var _loc2_:Object in mChatScrollTargets)
+         {
+            _loc1_++;
+         }
+         return _loc1_;
+      }
+      
+      public function get isChatScrollOpen() : Boolean
+      {
+         for(var _loc1_:Object in mChatScrollTargets)
+         {
+            if(IChatScrollTarget(_loc1_).canScroll)
+            {
+               return true;
+            }
+         }
+         return false;
+      }
+      
+      private function updateChatScroll(now:int) : void
+      {
+         var _loc2_:Boolean = heldAction("chat_scroll_up") || heldAction("menu_chat_scroll_up");
+         var _loc4_:Boolean = heldAction("chat_scroll_down") || heldAction("menu_chat_scroll_down");
+         var _loc3_:int = mChatScrollRepeater.update(_loc2_,_loc4_,(_loc2_ || _loc4_) && isChatScrollOpen,now);
+         if(_loc3_ == 0)
+         {
+            return;
+         }
+         for(var _loc5_:Object in mChatScrollTargets)
+         {
+            IChatScrollTarget(_loc5_).scrollLines(_loc3_);
+         }
       }
       
       private function updateLastActiveController() : Boolean
@@ -449,12 +600,25 @@ package SteamInput
       
       public function activateInGameActionLayer() : void
       {
-         mUseMenuControlsInsteadOfInGameControls = false;
+         setUseMenuControls(false);
       }
       
       public function activateMenuControlsActionLayer() : void
       {
-         mUseMenuControlsInsteadOfInGameControls = true;
+         setUseMenuControls(true);
+      }
+      
+      private function setUseMenuControls(value:Boolean) : void
+      {
+         if(mUseMenuControlsInsteadOfInGameControls == value)
+         {
+            return;
+         }
+         mUseMenuControlsInsteadOfInGameControls = value;
+         for(var _loc2_:Object in mChatScrollTargets)
+         {
+            IChatScrollTarget(_loc2_).refreshScrollGlyphs();
+         }
       }
       
       public function getDigitalActionOriginsAssignedToControlsAction(inActionName:String) : Vector.<String>
@@ -495,12 +659,12 @@ package SteamInput
       
       public function get wantsControllerPrompts() : Boolean
       {
-         return isSteamInputReady;
+         return isSteamInputReady && (mLastInputWasController || mIsRunningOnSteamDeck);
       }
       
       public function hasGlyphForAction(inActionName:String) : Boolean
       {
-         if(!isSteamInputReady)
+         if(!wantsControllerPrompts)
          {
             return false;
          }
@@ -533,6 +697,10 @@ package SteamInput
             mActionManifestSetupHasRun = true;
             setActionManifestFilePathFromConfig();
             mIsRunningOnSteamDeck = mSteamworks.isSteamRunningOnSteamDeck();
+            if(mIsRunningOnSteamDeck)
+            {
+               mLastInputWasController = true;
+            }
             if(mIsRunningOnSteamDeck && mDBFacade.mouseCursorManager)
             {
                mDBFacade.mouseCursorManager.hideMouseCursor();
@@ -577,7 +745,6 @@ package SteamInput
          if(mControllerWasConnectedLastUpdate != isSteamInputReady)
          {
             mControllerRumble.forgetHardwareState();
-            mEventComponent.dispatchEvent(new ControllerConnectionChangedEvent(isSteamInputReady));
             mControllerWasConnectedLastUpdate = isSteamInputReady;
          }
       }
@@ -698,11 +865,19 @@ package SteamInput
          {
             _loc3_ = _loc6_.tryLoadAnalogActions(InGameControlsActionSetData.gatherAnalogActionNames(),mSteamworks);
             _loc5_ = _loc6_.tryLoadDigitalActions(InGameControlsActionSetData.gatherDigitalActionNames(),mSteamworks);
+            if(_loc5_)
+            {
+               _loc6_.loadOptionalDigitalActions(InGameControlsActionSetData.gatherOptionalDigitalActionNames(),mSteamworks);
+            }
          }
          if(actionSetName == "MenuControls")
          {
             _loc3_ = _loc6_.tryLoadAnalogActions(MenuControlsActionSetData.gatherAnalogActionNames(),mSteamworks);
             _loc5_ = _loc6_.tryLoadDigitalActions(MenuControlsActionSetData.gatherDigitalActionNames(),mSteamworks);
+            if(_loc5_)
+            {
+               _loc6_.loadOptionalDigitalActions(MenuControlsActionSetData.gatherOptionalDigitalActionNames(),mSteamworks);
+            }
          }
          if(!_loc3_ || !_loc5_)
          {
@@ -735,9 +910,11 @@ package SteamInput
       
       private function updateControllers() : void
       {
-         for each(var _loc1_:SteamController in mConnectedSteamControllers)
+         var _loc1_:Boolean = isChatScrollOpen;
+         for each(var _loc2_:SteamController in mConnectedSteamControllers)
          {
-            _loc1_.readInput(mSteamworks);
+            _loc2_.chatScrollOpen = _loc1_;
+            _loc2_.readInput(mSteamworks);
          }
       }
       
@@ -754,6 +931,7 @@ package SteamInput
       public function showFloatingGamepadTextInputForField(field:DisplayObject) : void
       {
          var _loc2_:Stage = null;
+         mSteamKeyboardField = null;
          if(field == null || field.stage == null)
          {
             Logger.warnch("Input","Steam floating keyboard requested for a text field that is not on stage");
@@ -764,16 +942,106 @@ package SteamInput
          var _loc5_:Rectangle = field.getBounds(field.stage);
          var _loc4_:int = Math.floor(_loc5_.left);
          var _loc3_:int = Math.floor(_loc5_.top);
-         showFloatingGamepadTextInput(_loc4_,_loc3_,Math.ceil(_loc5_.right) - _loc4_,Math.ceil(_loc5_.bottom) - _loc3_);
+         if(showFloatingGamepadTextInput(_loc4_,_loc3_,Math.ceil(_loc5_.right) - _loc4_,Math.ceil(_loc5_.bottom) - _loc3_))
+         {
+            mSteamKeyboardField = field;
+         }
       }
       
-      private function showFloatingGamepadTextInput(textFieldXPosition:int, textFieldYPosition:int, textFieldWidth:int, textFieldHeight:int) : void
+      private function get isSteamKeyboardTyping() : Boolean
+      {
+         if(mSteamKeyboardField == null)
+         {
+            return false;
+         }
+         if(mStageRef != null && mStageRef.focus == mSteamKeyboardField)
+         {
+            return true;
+         }
+         mSteamKeyboardField = null;
+         return false;
+      }
+      
+      private function onSteamResponse(event:SteamEvent) : void
+      {
+         if(event.req_type == 35 || event.req_type == 34)
+         {
+            mSteamKeyboardField = null;
+            startMouseGuard();
+         }
+      }
+      
+      private function onFocusOut(event:FocusEvent) : void
+      {
+         var _loc2_:Boolean = mMouseFocusTarget != null && event.relatedObject == mMouseFocusTarget;
+         mMouseFocusTarget = null;
+         if(mSteamKeyboardField != null && event.target == mSteamKeyboardField && !_loc2_)
+         {
+            startMouseGuard();
+         }
+      }
+      
+      private function startMouseGuard() : void
+      {
+         mMouseGuardUntil = getTimer() + 300;
+      }
+      
+      private function get isMouseGuarded() : Boolean
+      {
+         return getTimer() < mMouseGuardUntil;
+      }
+      
+      private function guardMouseAfterSteamKeyboard(event:MouseEvent) : void
+      {
+         switch(event.type)
+         {
+            case "mouseDown":
+               mSwallowingMouseClick = false;
+               mSwallowingMousePress = isMouseGuarded;
+               if(!mSwallowingMousePress)
+               {
+                  return;
+               }
+               break;
+            case "mouseUp":
+               if(!mSwallowingMousePress)
+               {
+                  return;
+               }
+               mSwallowingMousePress = false;
+               mSwallowingMouseClick = true;
+               break;
+            case "click":
+               if(!mSwallowingMouseClick)
+               {
+                  return;
+               }
+               mSwallowingMouseClick = false;
+         }
+         event.stopImmediatePropagation();
+      }
+      
+      private function guardMouseFocusAfterSteamKeyboard(event:FocusEvent) : void
+      {
+         if(isMouseGuarded)
+         {
+            event.preventDefault();
+         }
+         else
+         {
+            mMouseFocusTarget = event.relatedObject;
+         }
+      }
+      
+      private function showFloatingGamepadTextInput(textFieldXPosition:int, textFieldYPosition:int, textFieldWidth:int, textFieldHeight:int) : Boolean
       {
          var _loc5_:int = 0;
          if(!mSteamworks.showFloatingGamepadTextInput(_loc5_,textFieldXPosition,textFieldYPosition,textFieldWidth,textFieldHeight))
          {
             Logger.warnch("Input","Steam Input Manager couldn\'t open the virtual keyboard");
+            return false;
          }
+         return true;
       }
       
       public function playRumble(effect:RumbleEffect) : void

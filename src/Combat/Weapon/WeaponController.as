@@ -252,7 +252,7 @@ package Combat.Weapon
       
       protected function getAttackFromComboArray() : GMAttack
       {
-         var _loc1_:uint = uint(!mWeapon.weaponData.ChooseRandomAttack ? mNextAttackComboIndex : mAttackArray.length * Math.random() - 1);
+         var _loc1_:uint = uint(!mWeapon.weaponData.ChooseRandomAttack ? mNextAttackComboIndex : int(mAttackArray.length * Math.random()));
          var _loc2_:GMAttack = mAttackArray[_loc1_];
          if(_loc2_ == null)
          {

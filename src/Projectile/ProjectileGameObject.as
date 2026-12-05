@@ -27,6 +27,7 @@ package Projectile
    import GameMasterDictionary.GMAttack;
    import GameMasterDictionary.GMNpc;
    import GameMasterDictionary.GMProjectile;
+   import GameMasterDictionary.GMSkin;
    import flash.geom.Vector3D;
    
    public class ProjectileGameObject extends FloorObject implements IContactResolver
@@ -554,14 +555,10 @@ package Projectile
          return _loc1_ is NPCGameObject ? 4 : 2;
       }
       
-      public function get parentActorSkinId() : uint
+      public function get parentActorSkin() : GMSkin
       {
          var _loc1_:ActorGameObject = mDistributedDungeonFloor.getActor(mParentActorId);
-         if(_loc1_ && _loc1_.gmSkin)
-         {
-            return _loc1_.gmSkin.Id;
-         }
-         return 0;
+         return _loc1_ ? _loc1_.gmSkin : null;
       }
    }
 }

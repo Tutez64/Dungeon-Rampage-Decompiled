@@ -18,9 +18,9 @@ package Actor
          mGMSkin = gmSkin;
       }
       
-      override public function getSwfFilePath() : String
+      override public function getAssetPath() : String
       {
-         return DBFacade.buildFullDownloadPath(mGMSkin.SwfFilepath);
+         return mGMSkin.AtlasPath ? DBFacade.buildFullDownloadPath(mGMSkin.AtlasPath) : null;
       }
       
       override public function getSpriteSheetClassName(anim:String) : String

@@ -27,7 +27,7 @@ package UI.InfiniteIsland
       
       protected static const NEWREWARD_POPUP_CLASS_NAME:String = "nextfloor_infinite_popup";
       
-      protected static const SWF_DOOBER_PATH:String = "Resources/Art2D/Doobers/db_items_doobers.swf";
+      protected static const SWF_DOOBER_PATH:String = "Resources/Art2D/UI/db_UI_doobers.swf";
       
       protected static const SWF_ITEM_PATH:String = "Resources/Art2D/Icons/Items/db_icons_items.swf";
       
@@ -96,7 +96,7 @@ package UI.InfiniteIsland
          mRewardSlots.push(mPopup.loot_02);
          mRewardSlots.push(mPopup.loot_03);
          mRewardSlots.push(mPopup.loot_04);
-         mAssetLoadingComponent.getSwfAsset(DBFacade.buildFullDownloadPath("Resources/Art2D/Doobers/db_items_doobers.swf"),doobersLoaded);
+         mAssetLoadingComponent.getSwfAsset(DBFacade.buildFullDownloadPath("Resources/Art2D/UI/db_UI_doobers.swf"),doobersLoaded);
       }
       
       private function doobersLoaded(swfAsset:SwfAsset) : void
@@ -180,13 +180,16 @@ package UI.InfiniteIsland
             {
                _loc9_ = mDBFacade.gameMaster.dooberById.itemFor(mNewDooberId);
                _loc2_ = mDooberAsset.getClass(_loc9_.AssetClassName);
-               _loc10_ = new _loc2_();
-               _loc8_ = new MovieClipRenderController(mDBFacade,_loc10_);
-               _loc10_.scaleY = 0.38;
-               _loc10_.scaleX = 0.38;
-               _loc10_.y += 12;
-               _loc8_.play(0,true);
-               mPopup.loot_00.addChild(_loc10_);
+               if(_loc2_ != null)
+               {
+                  _loc10_ = new _loc2_();
+                  _loc8_ = new MovieClipRenderController(mDBFacade,_loc10_);
+                  _loc10_.scaleY = 0.38;
+                  _loc10_.scaleX = 0.38;
+                  _loc10_.y += 12;
+                  _loc8_.play(0,true);
+                  mPopup.loot_00.addChild(_loc10_);
+               }
                mPopup.coin_center.visible = false;
                mPopup.label_coin_count_center.visible = false;
             }

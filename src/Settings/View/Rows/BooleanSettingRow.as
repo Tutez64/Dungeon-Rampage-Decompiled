@@ -76,16 +76,6 @@ package Settings.View.Rows
          toggle();
       }
       
-      override public function nudgeDown() : void
-      {
-         mModel.setValue(mDefinition.id,false);
-      }
-      
-      override public function nudgeUp() : void
-      {
-         mModel.setValue(mDefinition.id,true);
-      }
-      
       override public function destroy() : void
       {
          if(mButtonClip)

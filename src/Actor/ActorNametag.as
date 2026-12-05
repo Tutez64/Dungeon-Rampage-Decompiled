@@ -396,10 +396,10 @@ package Actor
          var loader:Loader = new Loader();
          var picUrl:String = steamAvatarUrl;
          var url:URLRequest = new URLRequest(picUrl);
-         EventListeners.add(loader.contentLoaderInfo,"ioError",function():void
+         EventListeners.add(loader.contentLoaderInfo,"ioError",function(param1:Event):void
          {
          });
-         EventListeners.add(loader.contentLoaderInfo,"securityError",function():void
+         EventListeners.add(loader.contentLoaderInfo,"securityError",function(param1:Event):void
          {
          });
          EventListeners.add(loader.contentLoaderInfo,"complete",function(param1:Event):void

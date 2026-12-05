@@ -1,6 +1,7 @@
 package Combat.Weapon
 {
    import Actor.ActorRenderer;
+   import Brain.AssetRepository.StarlingAssetMapper;
    import Brain.Render.IRenderer;
    import Facade.DBFacade;
    import starling.extensions.animate.Animation;
@@ -20,9 +21,9 @@ package Combat.Weapon
          mWeaponGameObject = weaponGameObject;
       }
       
-      public static function weaponSwfFilePath(actorSwfFilePath:String, modelName:String) : String
+      public static function weaponAssetPath(actorAssetPath:String, modelName:String) : String
       {
-         return actorSwfFilePath.slice(0,actorSwfFilePath.length - 4) + "_" + modelName + ".swf";
+         return actorAssetPath != null ? StarlingAssetMapper.getAtlasFolderPath(actorAssetPath) + "_" + modelName : null;
       }
       
       override protected function syncStarlingTransform(updateCulling:Boolean = false) : void
@@ -106,9 +107,9 @@ package Combat.Weapon
          return _loc1_ == 0 ? 1 : _loc1_;
       }
       
-      override protected function get swfFilePath() : String
+      override protected function get assetPath() : String
       {
-         return weaponSwfFilePath(super.swfFilePath,mWeaponGameObject.weaponAesthetic.ModelName);
+         return weaponAssetPath(super.assetPath,mWeaponGameObject.weaponAesthetic.ModelName);
       }
    }
 }

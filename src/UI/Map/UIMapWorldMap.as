@@ -105,6 +105,8 @@ package UI.Map
       
       private var mInfiniteIslandUnlocked:Boolean;
       
+      private var mHoldUltimateRampagePopup:Boolean;
+      
       private var mMouseTask:Task;
       
       private var mCameraLerpTask:Task;
@@ -211,6 +213,7 @@ package UI.Map
          var globalBottomRight:Point;
          var setReturnNode:Function;
          mWorkComponent = new LogicalWorkComponent(mDBFacade,"UIMapWorldMap");
+         mHoldUltimateRampagePopup = true;
          mDBFacade.mouseCursorManager.popMouseCursor(mMapCursorKey);
          mMapCursorKey = mDBFacade.mouseCursorManager.pushMouseCursor("HAND");
          mDBFacade.playerActivityCount.fetchPublicDungeonActivityLevel();
@@ -826,8 +829,7 @@ package UI.Map
       
       private function updateCurrentLeague(doNamePop:Boolean = true) : void
       {
-         var _loc2_:DBUIUltimateRampagePopup = null;
-         var _loc3_:MovieClip = null;
+         var _loc2_:MovieClip = null;
          mRootMovieClip.ui_league.clock.visible = false;
          mRootMovieClip.ui_league.label_new_dungeon.visible = false;
          mRootMovieClip.ui_league.label_timer.visible = false;
@@ -845,7 +847,7 @@ package UI.Map
                mRootMovieClip.ui_league.league_04.visible = false;
                mRootMovieClip.ui_league.league_05.visible = false;
                centerMapOnClip(mRootMovieClip.worldmap.rookie_league,"ROOKIE");
-               _loc3_ = mRootMovieClip.ui_league.league_01;
+               _loc2_ = mRootMovieClip.ui_league.league_01;
                break;
             case 1:
                mLeftLeagueButton.enabled = true;
@@ -856,7 +858,7 @@ package UI.Map
                mRootMovieClip.ui_league.league_04.visible = false;
                mRootMovieClip.ui_league.league_05.visible = false;
                centerMapOnClip(mRootMovieClip.worldmap.gladiator_league,"GLADIATOR");
-               _loc3_ = mRootMovieClip.ui_league.league_02;
+               _loc2_ = mRootMovieClip.ui_league.league_02;
                break;
             case 2:
                mLeftLeagueButton.enabled = true;
@@ -867,7 +869,7 @@ package UI.Map
                mRootMovieClip.ui_league.league_04.visible = true;
                mRootMovieClip.ui_league.league_05.visible = false;
                centerMapOnClip(mRootMovieClip.worldmap.heroic_league,"CHAMPION");
-               _loc3_ = mRootMovieClip.ui_league.league_04;
+               _loc2_ = mRootMovieClip.ui_league.league_04;
                break;
             case 3:
                mLeftLeagueButton.enabled = true;
@@ -878,14 +880,12 @@ package UI.Map
                mRootMovieClip.ui_league.league_04.visible = false;
                mRootMovieClip.ui_league.league_05.visible = false;
                centerMapOnClip(mRootMovieClip.worldmap.grinder_league,"GRINDHOUSE");
-               _loc3_ = mRootMovieClip.ui_league.league_03;
+               _loc2_ = mRootMovieClip.ui_league.league_03;
                break;
             case 4:
-               if(mInfiniteIslandUnlocked && !mDBFacade.dbAccountInfo.hasAttribute("seenUltimatePopup"))
+               if(!mHoldUltimateRampagePopup)
                {
-                  mDBFacade.dbAccountInfo.alterAttribute("seenUltimatePopup","1");
-                  _loc2_ = new DBUIUltimateRampagePopup(mDBFacade);
-                  MemoryTracker.track(_loc2_,"DBUIOneButtonPopup - created in UIMapWorldMap.setLeague()");
+                  showUltimateRampagePopupIfUnseen();
                }
                mLeftLeagueButton.enabled = true;
                mRightLeagueButton.enabled = false;
@@ -903,14 +903,14 @@ package UI.Map
                mRootMovieClip.ui_league.label_timer.text = "";
                startEpochCountdown();
                centerMapOnClip(mRootMovieClip.worldmap.infinite_island_league,"INFINITEISLAND");
-               _loc3_ = null;
+               _loc2_ = null;
                break;
             default:
                Logger.warn("Map page league paging in borked state");
          }
-         if(doNamePop && _loc3_)
+         if(doNamePop && _loc2_)
          {
-            popLeagueName(_loc3_);
+            popLeagueName(_loc2_);
          }
       }
       
@@ -978,6 +978,26 @@ package UI.Map
          var _loc8_:uint = uint(_loc4_ > 0 ? gmHero.getExpFromIndex(_loc4_ - 1) : 0);
          var _loc7_:uint = gmHero.getExpFromIndex(_loc4_);
          mXPBar.value = (_loc5_ - _loc8_) / (_loc7_ - _loc8_);
+      }
+      
+      public function releaseUltimateRampagePopup() : void
+      {
+         mHoldUltimateRampagePopup = false;
+         if(mCurrentLeague == 4)
+         {
+            showUltimateRampagePopupIfUnseen();
+         }
+      }
+      
+      private function showUltimateRampagePopupIfUnseen() : void
+      {
+         if(!mInfiniteIslandUnlocked || mDBFacade.dbAccountInfo.hasAttribute("seenUltimatePopup"))
+         {
+            return;
+         }
+         mDBFacade.dbAccountInfo.alterAttribute("seenUltimatePopup","1");
+         var _loc1_:DBUIUltimateRampagePopup = new DBUIUltimateRampagePopup(mDBFacade);
+         MemoryTracker.track(_loc1_,"DBUIUltimateRampagePopup - created in UIMapWorldMap.showUltimateRampagePopupIfUnseen()");
       }
       
       public function deinit() : void

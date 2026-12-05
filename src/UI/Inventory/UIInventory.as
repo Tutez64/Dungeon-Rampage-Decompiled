@@ -13,6 +13,7 @@ package UI.Inventory
    import Brain.AssetRepository.SwfAsset;
    import Brain.Clock.GameClock;
    import Brain.Event.EventComponent;
+   import Brain.Event.EventListeners;
    import Brain.Logger.Logger;
    import Brain.SceneGraph.SceneGraphComponent;
    import Brain.UI.UIButton;
@@ -20,6 +21,7 @@ package UI.Inventory
    import Brain.UI.UIRadioButton;
    import Brain.Utils.MemoryTracker;
    import Brain.WorkLoop.LogicalWorkComponent;
+   import Brain.WorkLoop.Task;
    import Collections.IMapIterator;
    import Collections.Map;
    import DBGlobals.DBGlobal;
@@ -40,13 +42,18 @@ package UI.Inventory
    import UI.EquipPicker.StacksWithEquipPicker;
    import UI.EquipPicker.StuffWithEquipPicker;
    import UI.Hud.UIHud;
+   import UI.Inventory.Chests.ChestEmptyPopUp;
    import UI.Inventory.Chests.ChestInfoCard;
+   import UI.Inventory.Chests.ChestNotEnoughCoinsPopUp;
    import UI.Popup.DBUIOneButtonPopup;
    import UI.UIPagingPanel;
    import UI.UITownTweens;
+   import flash.display.DisplayObject;
    import flash.display.MovieClip;
    import flash.display.Sprite;
+   import flash.display.Stage;
    import flash.events.Event;
+   import flash.events.KeyboardEvent;
    
    public class UIInventory
    {
@@ -135,6 +142,10 @@ package UI.Inventory
       
       private var mBoosterNavigationItem:UIInventoryItem;
       
+      private var mCardFocusTask:Task;
+      
+      private var mCardFocusAwaitsEnterUp:Boolean;
+      
       private var mSelectedAvatar:uint;
       
       private var mSceneGraphComponent:SceneGraphComponent;
@@ -193,6 +204,25 @@ package UI.Inventory
          mNewPetIds = [];
          mEventComponent = new EventComponent(mDBFacade);
          mAssetLoadingComponent.getSwfAsset(DBFacade.buildFullDownloadPath("Resources/Art2D/UI/db_UI_town.swf"),swfLoaded);
+      }
+      
+      private static function isShownOnStage(clip:DisplayObject) : Boolean
+      {
+         var _loc2_:DisplayObject = null;
+         _loc2_ = clip;
+         while(_loc2_ != null)
+         {
+            if(!_loc2_.visible)
+            {
+               return false;
+            }
+            if(_loc2_ is Stage)
+            {
+               return true;
+            }
+            _loc2_ = _loc2_.parent;
+         }
+         return false;
       }
       
       public function setRevealedState(type:uint, offerId:uint, showEquipOption:Boolean = false) : void
@@ -401,7 +431,7 @@ package UI.Inventory
          }
          mPagination = new UIPagingPanel(mDBFacade,this.numPagesInCurrentCategory(),mInventoryRoot.grid_widget.pagination,mSwfAsset.getClass("pagination_button"),this.setCurrentPage);
          chargeTooltipClass = mSwfAsset.getClass("DR_charge_tooltip");
-         mInfoCard = new ItemInfoCard(mDBFacade,root.item_card,chargeTooltipClass,mHeroWithEquipPicker,mPetsWithEquipPicker,refresh,mDungeonSummary,false,sellItem,takeItemCallback);
+         mInfoCard = new ItemInfoCard(mDBFacade,root.item_card,chargeTooltipClass,mHeroWithEquipPicker,mPetsWithEquipPicker,refresh,false,sellItem);
          mInfoCard.visible = false;
          if(mChestCard)
          {
@@ -478,7 +508,7 @@ package UI.Inventory
          i = 0;
          while(i < 15)
          {
-            uiInventoryItem = new UIInventoryItem(mDBFacade,mInventoryGridElements[i],itemTemplateClass,weaponTooltipClass,itemSelected);
+            uiInventoryItem = new UIInventoryItem(mDBFacade,mInventoryGridElements[i],itemTemplateClass,weaponTooltipClass,itemSelected,focusSelectedItemCard);
             mItems.push(uiInventoryItem);
             uiInventoryItem.visible = false;
             i = i + 1;
@@ -730,15 +760,36 @@ package UI.Inventory
       
       private function abandonChestFailedPopUp() : void
       {
+         if(mDBFacade == null)
+         {
+            return;
+         }
          mConsumableChestCard.closeChestRevealPopUp();
          mChestCard.closeChestRevealPopUp();
       }
       
-      private function openChestFailedPopUp() : void
+      private function openChestFailedPopUp(err:Error = null) : void
       {
+         var _loc2_:ChestEmptyPopUp = null;
+         var _loc3_:ChestNotEnoughCoinsPopUp = null;
+         if(mDBFacade == null)
+         {
+            return;
+         }
          mConsumableChestCard.closeChestRevealPopUp();
          mChestCard.closeChestRevealPopUp();
          refresh();
+         if(err != null && err.errorID == -537)
+         {
+            _loc2_ = new ChestEmptyPopUp(mDBFacade);
+            MemoryTracker.track(_loc2_,"ChestEmptyPopUp - created in UIInventory.openChestFailedPopUp()");
+         }
+         else if(err != null && err.errorID == -1501)
+         {
+            _loc3_ = new ChestNotEnoughCoinsPopUp(mDBFacade);
+            MemoryTracker.track(_loc3_,"ChestNotEnoughCoinsPopUp - created in UIInventory.openChestFailedPopUp()");
+            mDBFacade.dbAccountInfo.getUsersFullAccountInfo();
+         }
       }
       
       private function removeChestFromInventory(chestInstanceId:uint) : void
@@ -1611,28 +1662,29 @@ package UI.Inventory
       private function setupBoosterCardMenuNavigation() : void
       {
          restoreBoosterItemNavigation();
-         var _loc2_:UIButton = mBoosterCard.visibleActivationButton;
+         var _loc3_:UIButton = mBoosterCard.visibleActivationButton;
+         if(_loc3_ == null)
+         {
+            return;
+         }
+         _loc3_.clearNavigationAndInteractions();
+         if(mSelectedItemNavigationSource != null && mSelectedItemNavigationSource.canBeFocused())
+         {
+            mSelectedItemNavigationSource.clearUpNavigation();
+            mSelectedItemNavigationSource.upNavigation = _loc3_;
+            _loc3_.downNavigation = mSelectedItemNavigationSource;
+            return;
+         }
+         var _loc2_:UIInventoryItem = getFirstFocusableInventoryItem() as UIInventoryItem;
          if(_loc2_ == null)
          {
             return;
          }
-         _loc2_.clearNavigationAndInteractions();
-         if(mSelectedItemNavigationSource != null && mSelectedItemNavigationSource.canBeFocused())
-         {
-            mSelectedItemNavigationSource.clearUpNavigation();
-            mSelectedItemNavigationSource.upNavigation = _loc2_;
-            _loc2_.downNavigation = mSelectedItemNavigationSource;
-            return;
-         }
-         var _loc1_:UIInventoryItem = getFirstFocusableInventoryItem() as UIInventoryItem;
-         if(_loc1_ == null)
-         {
-            return;
-         }
-         mBoosterNavigationItem = _loc1_;
-         _loc2_.rightNavigation = _loc1_;
-         _loc1_.clearLeftNavigation();
-         _loc1_.leftNavigation = _loc2_;
+         mBoosterNavigationItem = _loc2_;
+         var _loc1_:int = getSelectedItemPosition();
+         _loc3_.rightNavigation = _loc1_ != -1 && mItems[_loc1_].canBeFocused() ? mItems[_loc1_] : _loc2_;
+         _loc2_.clearLeftNavigation();
+         _loc2_.leftNavigation = _loc3_;
       }
       
       private function focusAfterBoosterActivation() : void
@@ -1741,6 +1793,7 @@ package UI.Inventory
          var _loc5_:uint = 0;
          var _loc2_:MovieClip = null;
          var _loc6_:uint = 0;
+         cancelCardFocus();
          mDBFacade = null;
          if(mLogicalWorkComponent)
          {
@@ -1970,12 +2023,7 @@ package UI.Inventory
             return;
          }
          var _loc2_:int = int(mSelectedAvatar < _loc3_.length ? mSelectedAvatar : 0);
-         var _loc4_:int = _loc2_;
-         do
-         {
-            _loc4_ = (_loc4_ + direction + _loc3_.length) % _loc3_.length;
-         }
-         while(_loc3_[_loc4_].Hidden && !mDBFacade.dbConfigManager.getConfigBoolean("want_hidden_heroes",false) && _loc4_ != _loc2_);
+         var _loc4_:int = (_loc2_ + direction + _loc3_.length) % _loc3_.length;
          if(_loc4_ == mSelectedAvatar)
          {
             return;
@@ -2096,6 +2144,91 @@ package UI.Inventory
          }
       }
       
+      private function focusSelectedItemCard(item:UIInventoryItem) : void
+      {
+         cancelCardFocus();
+         if(mDBFacade.inputManager.check(13))
+         {
+            mCardFocusAwaitsEnterUp = true;
+            EventListeners.add(mDBFacade.stageRef,"keyUp",onCardFocusKeyUp);
+         }
+         mCardFocusTask = mLogicalWorkComponent.doEveryFrame(function(param1:GameClock):void
+         {
+            if(mDBFacade.menuNavigationController.focusedUiObject != item)
+            {
+               cancelCardFocus();
+               return;
+            }
+            if(mCardFocusAwaitsEnterUp)
+            {
+               return;
+            }
+            cancelCardFocus();
+            moveFocusToCardButton(item);
+         });
+      }
+      
+      private function onCardFocusKeyUp(event:KeyboardEvent) : void
+      {
+         if(event.keyCode != 13)
+         {
+            return;
+         }
+         stopAwaitingEnterUp();
+      }
+      
+      private function stopAwaitingEnterUp() : void
+      {
+         if(!mCardFocusAwaitsEnterUp)
+         {
+            return;
+         }
+         mCardFocusAwaitsEnterUp = false;
+         EventListeners.remove(mDBFacade.stageRef,"keyUp",onCardFocusKeyUp);
+      }
+      
+      private function cancelCardFocus() : void
+      {
+         stopAwaitingEnterUp();
+         if(mCardFocusTask != null)
+         {
+            mCardFocusTask.destroy();
+            mCardFocusTask = null;
+         }
+      }
+      
+      private function moveFocusToCardButton(item:UIInventoryItem) : void
+      {
+         if(mSelectedItemInfo == null || item.info != mSelectedItemInfo)
+         {
+            return;
+         }
+         if(mDBFacade.menuNavigationController.focusedUiObject != item)
+         {
+            return;
+         }
+         var _loc2_:UIObject = selectedCardButton();
+         if(_loc2_ != null && _loc2_.canBeFocused() && isShownOnStage(_loc2_.root))
+         {
+            mDBFacade.menuNavigationController.setFocusedUiObject(_loc2_);
+         }
+      }
+      
+      private function selectedCardButton() : UIObject
+      {
+         var _loc2_:ChestInfo = mSelectedItemInfo as ChestInfo;
+         if(_loc2_ != null)
+         {
+            return (UIHud.isThisAConsumbleChestId(_loc2_.gmId) ? mConsumableChestCard : mChestCard).unlockButton;
+         }
+         var _loc1_:StackableInfo = mSelectedItemInfo as StackableInfo;
+         if(_loc1_ != null && _loc1_.gmStackable.AccountBooster)
+         {
+            return mBoosterCard.visibleActivationButton;
+         }
+         return mInfoCard.menuEntry;
+      }
+      
       private function resetEquipPickerMenuNavigation() : void
       {
          mHeroWithEquipPicker.resetHeroWithEquipPickerMenuNavigation();
@@ -2160,19 +2293,21 @@ package UI.Inventory
          mItems[0].clearLeftNavigation();
          mItems[5].clearLeftNavigation();
          mItems[10].clearLeftNavigation();
+         var _loc3_:Boolean = mSelectedItemNavigationSource != null && mSelectedItemNavigationSource.canBeFocused();
+         var _loc2_:int = getSelectedItemPosition();
+         var _loc1_:UIObject = _loc3_ ? mSelectedItemNavigationSource : (_loc2_ != -1 ? mItems[_loc2_] : null);
          mInfoCard.mEquipButton.clearRightNavigation();
-         mInfoCard.setupMenuNavigation();
-         if(mSelectedItemNavigationSource != null && mSelectedItemNavigationSource.canBeFocused())
+         mInfoCard.setupMenuNavigation(_loc1_);
+         if(_loc3_)
          {
             mSelectedItemNavigationSource.clearUpNavigation();
             mSelectedItemNavigationSource.upNavigation = mInfoCard.mEquipButton;
             mInfoCard.mEquipButton.downNavigation = mSelectedItemNavigationSource;
             return;
          }
-         var _loc1_:int = getSelectedItemPosition();
-         if(_loc1_ != -1)
+         if(_loc2_ != -1)
          {
-            mInfoCard.mEquipButton.rightNavigation = mItems[_loc1_];
+            mInfoCard.mEquipButton.rightNavigation = mItems[_loc2_];
          }
          mItems[0].leftNavigation = mInfoCard.mEquipButton;
          mItems[5].leftNavigation = mInfoCard.mEquipButton;

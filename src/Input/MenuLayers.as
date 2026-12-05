@@ -151,6 +151,10 @@ package Input
       
       public static const TREASURE_FOUND_POPUP:String = "POPUP_CHEST_LAYER";
       
+      public static const CHEST_EMPTY_POPUP:String = "CHEST_EMPTY_POPUP";
+      
+      public static const CHEST_NOT_ENOUGH_COINS_POPUP:String = "CHEST_NOT_ENOUGH_COINS_POPUP";
+      
       public static const REMOVE_FRIEND_POPUP:String = "REMOVE_FRIEND_POPUP";
       
       public static const LEADERBOARD_REMOVE_FRIEND_POPUP:String = "LEADERBOARD_REMOVE_FRIEND_POPUP";

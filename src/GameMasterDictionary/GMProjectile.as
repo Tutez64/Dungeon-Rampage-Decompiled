@@ -12,8 +12,6 @@ package GameMasterDictionary
       
       public var Tint:Number;
       
-      public var SwfFilepath:String;
-      
       public var SteeringRate:Number;
       
       public var Saturation:Number;
@@ -74,6 +72,8 @@ package GameMasterDictionary
       
       public var ChainDist:Number;
       
+      public var AtlasPath:String;
+      
       public function GMProjectile(jsonAsset:Object = undefined)
       {
          if(!Boot.skip_constructor)
@@ -111,7 +111,7 @@ package GameMasterDictionary
             var _loc3_:Number = Number(jsonAsset.TrailSaturation);
             TrailSaturation = _loc3_ / 100 + 1;
             ProjModel = jsonAsset.ProjModel;
-            SwfFilepath = jsonAsset.SwfFilepath;
+            AtlasPath = jsonAsset.AtlasPath;
             ImpactSound = jsonAsset.ImpactSound;
             ImpactVolume = Number(jsonAsset.ImpactVol);
             IgnoreGlow = Boolean(jsonAsset.IgnoreGlow);

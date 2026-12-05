@@ -6,8 +6,6 @@ package GameMasterDictionary
    public class GMDoober extends GMItem
    {
       
-      public var SwfFilePath:String;
-      
       public var SharedReward:String;
       
       public var ScaleVisual:Number;
@@ -30,6 +28,8 @@ package GameMasterDictionary
       
       public var ChestId:uint;
       
+      public var AtlasPath:String;
+      
       public var AssetClassName:String;
       
       public function GMDoober(jsonAsset:Object = undefined)
@@ -46,7 +46,7 @@ package GameMasterDictionary
             }
             InstantReward = jsonAsset.InstantReward;
             AssetClassName = jsonAsset.AssetClassName;
-            SwfFilePath = jsonAsset.SwfFilepath;
+            AtlasPath = jsonAsset.AtlasPath;
             PickupSound = jsonAsset.PickupSound;
             PickupVolume = Number(jsonAsset.PickupVol);
             Exp = uint(jsonAsset.Exp);

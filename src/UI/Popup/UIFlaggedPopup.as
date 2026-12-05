@@ -4,12 +4,17 @@ package UI.Popup
    import Brain.Logger.Logger;
    import Facade.DBFacade;
    import Facade.Locale;
+   import GameMasterDictionary.GMOffer;
    import flash.net.URLRequest;
    import flash.net.navigateToURL;
    import flash.text.TextFormat;
    
    public class UIFlaggedPopup extends DBUITwoButtonPopup
    {
+      
+      public static const ACKNOWLEDGED_ATTRIBUTE:String = "seenFlaggedPopup";
+      
+      private var mRestrictionSignature:String;
       
       public function UIFlaggedPopup(dbFacade:DBFacade, isFlaggedDueToFamilySharingOwnerIsFlag:Boolean, isFlaggedDueToFamilySharingOwnerName:String, isFlaggedUntilAfterDate:String)
       {
@@ -19,6 +24,7 @@ package UI.Popup
          var _loc8_:Function = null;
          var _loc10_:String = null;
          var _loc6_:Function = null;
+         mRestrictionSignature = restrictionSignature(true,isFlaggedDueToFamilySharingOwnerIsFlag,isFlaggedUntilAfterDate);
          if(isFlaggedDueToFamilySharingOwnerIsFlag)
          {
             _loc7_ = Locale.getString("FLAGGED_POPUP_TITLE");
@@ -49,6 +55,33 @@ package UI.Popup
          super(dbFacade,"ACCOUNT_FLAGGED_POPUP",_loc7_,_loc9_,_loc5_,_loc8_,_loc10_,_loc6_);
       }
       
+      public static function restrictionSignature(isFlagged:Boolean, isFlaggedDueToFamilySharingOwnerIsFlag:Boolean, isFlaggedUntilAfterDate:String) : String
+      {
+         if(!isFlagged)
+         {
+            return "";
+         }
+         if(isFlaggedDueToFamilySharingOwnerIsFlag)
+         {
+            return "owner";
+         }
+         if(isFlaggedUntilAfterDate != "" && isFlaggedUntilAfterDate != null)
+         {
+            return "until:" + isFlaggedUntilAfterDate;
+         }
+         return "indefinite";
+      }
+      
+      public static function shouldShow(currentSignature:String, acknowledgedSignature:String) : Boolean
+      {
+         return currentSignature != "" && currentSignature != acknowledgedSignature;
+      }
+      
+      public static function shouldClearAcknowledgement(currentSignature:String, acknowledgedSignature:String) : Boolean
+      {
+         return currentSignature == "" && acknowledgedSignature != null && acknowledgedSignature != "";
+      }
+      
       private function readGameRules() : void
       {
          var _loc2_:URLRequest = null;
@@ -70,6 +103,15 @@ package UI.Popup
       private function closePopupAction() : void
       {
          this.destroy();
+      }
+      
+      override protected function close(callback:Function, offer:GMOffer = null) : void
+      {
+         if(mDBFacade && mDBFacade.dbAccountInfo && mDBFacade.dbAccountInfo.getAttribute("seenFlaggedPopup") != mRestrictionSignature)
+         {
+            mDBFacade.dbAccountInfo.alterAttribute("seenFlaggedPopup",mRestrictionSignature);
+         }
+         super.close(callback,offer);
       }
       
       override protected function setupUI(swfAsset:SwfAsset, titleText:String, content:*, allowClose:Boolean, closeCallback:Function) : void

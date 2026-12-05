@@ -6,6 +6,7 @@ package Town
    import Facade.DBFacade;
    import Facade.Locale;
    import UI.FriendManager.UIFriendManager;
+   import flash.events.Event;
    
    public class SocialSubState extends TownSubState
    {
@@ -119,7 +120,7 @@ package Town
                      mEventComponent.addListener("LEADERBOARD_INITIALIZED_EVENT",(function():*
                      {
                         var setPending:Function;
-                        return setPending = function():void
+                        return setPending = function(param1:Event):void
                         {
                            mTownStateMachine.leaderboard.alert = mPendingFriendRequest && !mAcknowledgedPendingFriendRequest;
                         };

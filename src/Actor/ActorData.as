@@ -49,9 +49,9 @@ package Actor
          return mData;
       }
       
-      public function getSwfFilePath() : String
+      public function getAssetPath() : String
       {
-         return DBFacade.buildFullDownloadPath(mData.SwfFilepath);
+         return mData.AtlasPath ? DBFacade.buildFullDownloadPath(mData.AtlasPath) : null;
       }
       
       public function getSpriteSheetClassName(anim:String) : String

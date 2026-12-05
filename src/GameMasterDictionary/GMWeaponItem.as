@@ -75,6 +75,8 @@ package GameMasterDictionary
       
       public var HoldDescription:String;
       
+      public var Hidden:Boolean;
+      
       public var DoNotDrop:Boolean;
       
       public var ControllerTimeTillEnd:Number;
@@ -98,6 +100,7 @@ package GameMasterDictionary
             ClassType = jsonAsset.ClassType;
             MasterType = jsonAsset.Mastertype;
             DoNotDrop = Boolean(jsonAsset.DoNotDrop);
+            Hidden = jsonAsset.Hidden == true;
             Power = uint(jsonAsset.Power);
             Speed = Number(jsonAsset.Speed);
             ScalingFactor = Number(jsonAsset.ScalingFactor);

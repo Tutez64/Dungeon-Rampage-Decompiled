@@ -86,33 +86,21 @@ package Town
       
       protected var mSettingsPopup:SettingsPopup;
       
-      protected var mTavernAlertUp:MovieClip;
+      protected var mTavernAlert:MovieClip;
       
-      protected var mTavernAlertOver:MovieClip;
+      protected var mInventoryAlert:MovieClip;
       
-      protected var mInventoryAlertUp:MovieClip;
+      protected var mSkillsAlert:MovieClip;
       
-      protected var mInventoryAlertOver:MovieClip;
+      protected var mTrainAlert:MovieClip;
       
-      protected var mSkillsAlertUp:MovieClip;
+      protected var mShopAlert:MovieClip;
       
-      protected var mSkillsAlertOver:MovieClip;
+      protected var mShopSale:MovieClip;
       
-      protected var mTrainAlertUp:MovieClip;
+      protected var mShopNew:MovieClip;
       
-      protected var mTrainAlertOver:MovieClip;
-      
-      protected var mShopAlertUp:MovieClip;
-      
-      protected var mShopAlertOver:MovieClip;
-      
-      protected var mShopNewUp:MovieClip;
-      
-      protected var mShopNewOver:MovieClip;
-      
-      protected var mGiftAlertUp:MovieClip;
-      
-      protected var mGiftAlertOver:MovieClip;
+      protected var mGiftAlert:MovieClip;
       
       protected var mGiftPopup:UIGift;
       
@@ -251,57 +239,40 @@ package Town
       override protected function setupState() : void
       {
          super.setupState();
-         mBattleButton = new UIButton(mDBFacade,mRootMovieClip.townScreen_button_battle_instance);
+         mBattleButton = new TownBuildingButton(mDBFacade,mRootMovieClip.townScreen_button_battle_instance);
          mBattleButton.releaseCallback = mTownStateMachine.enterMapState;
-         mInventoryButton = new UIButton(mDBFacade,mRootMovieClip.townScreen_inventory_button_instance);
+         mInventoryButton = new TownBuildingButton(mDBFacade,mRootMovieClip.townScreen_inventory_button_instance);
          mInventoryButton.releaseCallback = mTownStateMachine.enterInventoryState;
-         Locale.setText(mRootMovieClip.townScreen_inventory_button_instance.up.label,"INVENTORY_BUILDING");
-         Locale.setText(mRootMovieClip.townScreen_inventory_button_instance.over.label,"INVENTORY_BUILDING");
-         mInventoryAlertUp = mRootMovieClip.townScreen_inventory_button_instance.up.alert_icon;
-         mInventoryAlertOver = mRootMovieClip.townScreen_inventory_button_instance.over.alert_icon;
-         mInventoryAlertUp.visible = false;
-         mInventoryAlertOver.visible = false;
-         mTavernButton = new UIButton(mDBFacade,mRootMovieClip.townScreen_tavern_button_instance);
+         Locale.setText(mRootMovieClip.townScreen_inventory_button_instance.label,"INVENTORY_BUILDING");
+         mInventoryAlert = mRootMovieClip.townScreen_inventory_button_instance.alert_icon;
+         mInventoryAlert.visible = false;
+         mTavernButton = new TownBuildingButton(mDBFacade,mRootMovieClip.townScreen_tavern_button_instance);
          mTavernButton.releaseCallback = mTownStateMachine.enterTavernState;
-         Locale.setText(mRootMovieClip.townScreen_tavern_button_instance.up.label,"TAVERN_BUILDING");
-         Locale.setText(mRootMovieClip.townScreen_tavern_button_instance.over.label,"TAVERN_BUILDING");
-         mTavernAlertUp = mRootMovieClip.townScreen_tavern_button_instance.up.alert_icon;
-         mTavernAlertOver = mRootMovieClip.townScreen_tavern_button_instance.over.alert_icon;
-         mTavernAlertUp.visible = false;
-         mTavernAlertOver.visible = false;
-         mTrainButton = new UIButton(mDBFacade,mRootMovieClip.townScreen_train_button_instance);
+         Locale.setText(mRootMovieClip.townScreen_tavern_button_instance.label,"TAVERN_BUILDING");
+         mTavernAlert = mRootMovieClip.townScreen_tavern_button_instance.alert_icon;
+         mTavernAlert.visible = false;
+         mTrainButton = new TownBuildingButton(mDBFacade,mRootMovieClip.townScreen_train_button_instance);
          mTrainButton.releaseCallback = mTownStateMachine.enterTrainState;
-         Locale.setText(mRootMovieClip.townScreen_train_button_instance.up.label,"TRAINING_BUILDING");
-         Locale.setText(mRootMovieClip.townScreen_train_button_instance.over.label,"TRAINING_BUILDING");
-         mTrainAlertUp = mRootMovieClip.townScreen_train_button_instance.up.alert_icon;
-         mTrainAlertOver = mRootMovieClip.townScreen_train_button_instance.over.alert_icon;
-         mTrainAlertUp.visible = false;
-         mTrainAlertOver.visible = false;
-         mCreditsButton = new UIButton(mDBFacade,mRootMovieClip.news);
+         Locale.setText(mRootMovieClip.townScreen_train_button_instance.label,"TRAINING_BUILDING");
+         mTrainAlert = mRootMovieClip.townScreen_train_button_instance.alert_icon;
+         mTrainAlert.visible = false;
+         mCreditsButton = new TownBuildingButton(mDBFacade,mRootMovieClip.news);
          mCreditsButton.releaseCallback = mTownStateMachine.enterCreditState;
-         Locale.setText(mRootMovieClip.news.up.credit_mc.label,"CREDITS_BUILDING");
-         Locale.setText(mRootMovieClip.news.over.credit_mc.label,"CREDITS_BUILDING");
-         mSkillsButton = new UIButton(mDBFacade,mRootMovieClip.townScreen_skills_button_instance);
+         Locale.setText(mRootMovieClip.news.credit_mc.label,"CREDITS_BUILDING");
+         mSkillsButton = new TownBuildingButton(mDBFacade,mRootMovieClip.townScreen_skills_button_instance);
          mSkillsButton.releaseCallback = mTownStateMachine.enterSkillsState;
-         mSkillsAlertUp = mRootMovieClip.townScreen_skills_button_instance.up.alert_icon;
-         mSkillsAlertOver = mRootMovieClip.townScreen_skills_button_instance.over.alert_icon;
-         mSkillsAlertUp.visible = false;
-         mSkillsAlertOver.visible = false;
-         mSkillsButtonLocked = new UIButton(mDBFacade,mRootMovieClip.townScreen_coliseumClosed_button_instance);
+         mSkillsAlert = mRootMovieClip.townScreen_skills_button_instance.alert_icon;
+         mSkillsAlert.visible = false;
+         mSkillsButtonLocked = new TownBuildingButton(mDBFacade,mRootMovieClip.townScreen_coliseumClosed_button_instance);
          mSkillsButtonLocked.releaseCallback = showColiseumClosedPopup;
-         mSkillsButtonLocked.rolloverFilter = DBGlobal.UI_ROLLOVER_FILTER;
-         mRootMovieClip.townScreen_shop_button_sale_instance.visible = false;
-         mShopButton = new UIButton(mDBFacade,mRootMovieClip.townScreen_shop_button_instance);
+         mShopButton = new TownBuildingButton(mDBFacade,mRootMovieClip.townScreen_shop_button_instance);
          mShopButton.releaseCallback = mTownStateMachine.enterShopState;
-         Locale.setText(mRootMovieClip.townScreen_shop_button_instance.up.label,"SHOP_BUILDING");
-         Locale.setText(mRootMovieClip.townScreen_shop_button_instance.over.label,"SHOP_BUILDING");
-         mShopAlertUp = mRootMovieClip.townScreen_shop_button_instance.up.alert_icon;
-         mShopAlertOver = mRootMovieClip.townScreen_shop_button_instance.over.alert_icon;
-         mShopAlertUp.visible = false;
-         mShopAlertOver.visible = false;
-         mShopNewUp = mRootMovieClip.townScreen_shop_button_instance.up.new_icon;
-         mShopNewOver = mRootMovieClip.townScreen_shop_button_instance.over.new_icon;
-         mGiftButton = new UIButton(mDBFacade,mRootMovieClip.gift);
+         Locale.setText(mRootMovieClip.townScreen_shop_button_instance.label,"SHOP_BUILDING");
+         mShopAlert = mRootMovieClip.townScreen_shop_button_instance.alert_icon;
+         mShopAlert.visible = false;
+         mShopSale = mRootMovieClip.townScreen_shop_button_instance.sale_banner;
+         mShopNew = mRootMovieClip.townScreen_shop_button_instance.new_icon;
+         mGiftButton = new TownBuildingButton(mDBFacade,mRootMovieClip.gift);
          mGiftButton.releaseCallback = function():void
          {
             mGiftPopup = new UIGift(mDBFacade,mRootMovieClip,giftPopupCloseCallback,giftCallbackToFriendManager);
@@ -313,12 +284,9 @@ package Town
             mDBFacade.mCheckedDailyReward = true;
             mDailyRewardsPopup = new UIDailyRewards(mDBFacade,rewardPopupCloseCallback,false);
          }
-         Locale.setText(mRootMovieClip.gift.up.label,"GIFT_BUILDING");
-         Locale.setText(mRootMovieClip.gift.over.label,"GIFT_BUILDING");
-         mGiftAlertUp = mRootMovieClip.gift.up.alert_icon;
-         mGiftAlertOver = mRootMovieClip.gift.over.alert_icon;
-         mGiftAlertUp.visible = false;
-         mGiftAlertOver.visible = false;
+         Locale.setText(mRootMovieClip.gift.label,"GIFT_BUILDING");
+         mGiftAlert = mRootMovieClip.gift.alert_icon;
+         mGiftAlert.visible = false;
          mOptionsButton = new UIButton(mDBFacade,mRootMovieClip.options_button);
          mOptionsButton.rolloverFilter = DBGlobal.UI_ROLLOVER_FILTER;
          mOptionsButton.releaseCallback = toggleSettingsPopup;
@@ -504,27 +472,18 @@ package Town
       
       private function refreshAlerts() : void
       {
-         var _loc2_:Boolean = false;
          var _loc1_:Boolean = false;
          if(mRootMovieClip)
          {
-            mTavernAlertUp.visible = mTavernAlertOver.visible = this.tavernNeedsAttention;
-            mTrainAlertUp.visible = mTrainAlertOver.visible = this.trainingNeedsAttention;
-            mSkillsAlertUp.visible = mSkillsAlertOver.visible = this.skillsNeedsAttention;
-            mShopAlertUp.visible = mShopAlertOver.visible = this.shopNeedsAttention;
-            mInventoryAlertUp.visible = mInventoryAlertOver.visible = this.inventoryNeedsAttention;
+            mTavernAlert.visible = this.tavernNeedsAttention;
+            mTrainAlert.visible = this.trainingNeedsAttention;
+            mSkillsAlert.visible = this.skillsNeedsAttention;
+            mShopAlert.visible = this.shopNeedsAttention;
+            mInventoryAlert.visible = this.inventoryNeedsAttention;
             checkGiftAlert();
-            _loc2_ = mDBFacade.gameMaster.storeHasSaleNow();
-            if(_loc2_)
-            {
-               mRootMovieClip.townScreen_shop_button_sale_instance.visible = true;
-               mRootMovieClip.townScreen_shop_button_instance.visible = false;
-               mShopButton = new UIButton(mDBFacade,mRootMovieClip.townScreen_shop_button_sale_instance);
-               mShopButton.releaseCallback = mTownStateMachine.enterShopState;
-            }
+            mShopSale.visible = mDBFacade.gameMaster.storeHasSaleNow();
             _loc1_ = mDBFacade.gameMaster.storeHasNewOffers();
-            mShopNewUp.visible = _loc1_;
-            mShopNewOver.visible = _loc1_;
+            mShopNew.visible = _loc1_;
          }
       }
       
@@ -897,7 +856,13 @@ package Town
          var dkPopupClass:UIDragonKnightUpsellPopup;
          var rewardOfferId:uint = uint(mDBFacade.dbConfigManager.getConfigString("RewardOfferId","0"));
          var rewardErrorCode:String = mDBFacade.dbConfigManager.getConfigString("RewardErrorMessage","");
-         if(mDBFacade.mSteamIsFlagged && !mDBFacade.mSeenFlaggedPopup)
+         var restrictionSignature:String = UIFlaggedPopup.restrictionSignature(mDBFacade.mSteamIsFlagged,mDBFacade.mSteamIsFlaggedDueToFamilySharingOwnerIsFlagged,mDBFacade.mSteamFlaggedUntilAfterDateString);
+         var acknowledgedSignature:String = mDBFacade.dbAccountInfo.getAttribute("seenFlaggedPopup");
+         if(UIFlaggedPopup.shouldClearAcknowledgement(restrictionSignature,acknowledgedSignature))
+         {
+            mDBFacade.dbAccountInfo.alterAttribute("seenFlaggedPopup","");
+         }
+         if(!mDBFacade.mSeenFlaggedPopup && UIFlaggedPopup.shouldShow(restrictionSignature,acknowledgedSignature))
          {
             mDBFacade.mSeenFlaggedPopup = true;
             flaggedPopupClass = new UIFlaggedPopup(mDBFacade,mDBFacade.mSteamIsFlaggedDueToFamilySharingOwnerIsFlagged,mDBFacade.mSteamIsFlaggedDueToFamilySharingOwnerName,mDBFacade.mSteamFlaggedUntilAfterDateString);
@@ -940,23 +905,14 @@ package Town
          mAssetLoadingComponent.getSwfAsset(DBFacade.buildFullDownloadPath(gmSkin.UISwfFilepath),function(param1:SwfAsset):void
          {
             var _loc4_:Class = param1.getClass(gmSkin.IconName);
-            var _loc5_:MovieClip = mRootMovieClip.townScreen_tavern_button_instance.up.avatar;
-            var _loc2_:MovieClip = mRootMovieClip.townScreen_tavern_button_instance.over.avatar;
-            var _loc3_:DisplayObject = _loc5_.getChildByName("avatarPic");
-            if(_loc3_)
-            {
-               _loc5_.removeChild(_loc3_);
-            }
-            _loc3_ = _loc2_.getChildByName("avatarPic");
+            var _loc2_:MovieClip = mRootMovieClip.townScreen_tavern_button_instance.avatar;
+            var _loc3_:DisplayObject = _loc2_.getChildByName("avatarPic");
             if(_loc3_)
             {
                _loc2_.removeChild(_loc3_);
             }
             if(_loc4_)
             {
-               _loc3_ = new _loc4_();
-               _loc3_.name = "avatarPic";
-               _loc5_.addChild(_loc3_);
                _loc3_ = new _loc4_();
                _loc3_.name = "avatarPic";
                _loc2_.addChild(_loc3_);
@@ -1053,7 +1009,7 @@ package Town
          {
             return;
          }
-         mGiftAlertUp.visible = mGiftAlertOver.visible = this.giftNeedsAttention;
+         mGiftAlert.visible = this.giftNeedsAttention;
       }
       
       private function giftPopupCloseCallback() : void

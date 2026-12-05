@@ -28,9 +28,9 @@ package Effects
       
       private var mEventComponent:EventComponent;
       
-      public function LerpEffectGameObject(facade:DBFacade, swfPath:String, className:String, playRate:Number, remoteId:uint = 0, assetLoadedCallback:Function = null, lerpToActor:ActorGameObject = null, lerpSpeed:Number = 1, lerpGlowColor:uint = 13369344)
+      public function LerpEffectGameObject(facade:DBFacade, atlasPath:String, className:String, playRate:Number, remoteId:uint = 0, lerpToActor:ActorGameObject = null, lerpSpeed:Number = 1, lerpGlowColor:uint = 13369344)
       {
-         super(facade,swfPath,className,playRate,remoteId,assetLoadedCallback);
+         super(facade,atlasPath,className,playRate,remoteId);
          mLerpTargetActor = lerpToActor;
          mLerpSpeed = lerpSpeed + Math.random() * lerpSpeed / 2;
          mLerpGlowColor = lerpGlowColor;

@@ -1,5 +1,6 @@
 package UI.Popup
 {
+   import Brain.AssetRepository.SwfAsset;
    import Brain.Utils.TextUtil;
    import Facade.DBFacade;
    import Facade.Locale;
@@ -16,6 +17,11 @@ package UI.Popup
          var _loc3_:String = Locale.getString("INFINITE_MAP_POPUP_TITLE");
          var _loc2_:String = Locale.getString("INFINITE_MAP_POPUP_MESSAGE");
          super(dbFacade,"ULTIMATE_RAMPAGE_POPUP",_loc3_,_loc2_);
+      }
+      
+      override protected function setupUI(swfAsset:SwfAsset, titleText:String, content:*, allowClose:Boolean, closeCallback:Function) : void
+      {
+         super.setupUI(swfAsset,titleText,content,allowClose,closeCallback);
          Locale.setText(mPopup.message_label1,"INFINITE_MAP_POPUP_MESSAGE_LABEL_1");
          Locale.setText(mPopup.message_label2,"INFINITE_MAP_POPUP_MESSAGE_LABEL_2");
          Locale.setText(mPopup.message_label3,"INFINITE_MAP_POPUP_MESSAGE_LABEL_3");

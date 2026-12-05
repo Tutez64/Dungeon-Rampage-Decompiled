@@ -24,6 +24,10 @@ package SteamInput
       
       private var mHeldDigitalButtons:Dictionary = new Dictionary();
       
+      public var chatScrollOpen:Boolean = false;
+      
+      private var mBusterGate:BusterChatScrollGate = new BusterChatScrollGate();
+      
       public function SteamController(inControllerHandle:String, inGameControlsActionSet:SteamInputActionSet, inMenuControlsActionSet:SteamInputActionSet)
       {
          super();
@@ -73,6 +77,7 @@ package SteamInput
       public function handleDisconnect() : void
       {
          flushInput();
+         mBusterGate.reset();
       }
       
       public function readInput(mSteamworks:FRESteamWorks) : void
@@ -102,11 +107,12 @@ package SteamInput
       
       private function readDigitalActions(mSteamworks:FRESteamWorks) : void
       {
+         var _loc6_:Boolean = false;
          var _loc5_:Boolean = false;
          var _loc3_:Vector.<SteamInputAction> = new Vector.<SteamInputAction>();
-         for each(var _loc6_:SteamInputAction in mInGameControlsActionSet.digitalActionHandles)
+         for each(var _loc7_:SteamInputAction in mInGameControlsActionSet.digitalActionHandles)
          {
-            _loc3_.push(_loc6_);
+            _loc3_.push(_loc7_);
          }
          for each(var _loc2_:SteamInputAction in mMenuControlsActionSet.digitalActionHandles)
          {
@@ -114,9 +120,48 @@ package SteamInput
          }
          for each(var _loc4_:SteamInputAction in _loc3_)
          {
-            _loc5_ = Boolean(mSteamworks.getDigitalActionButtonState(controllerHandle,_loc4_.actionHandle));
-            writeDigitalActionState(_loc4_.actionName,_loc5_);
+            _loc6_ = Boolean(mSteamworks.getDigitalActionButtonState(controllerHandle,_loc4_.actionHandle));
+            if(_loc4_.actionName == "use_dungeon_buster")
+            {
+               _loc5_ = chatScrollOpen && mBusterGate.isPressStart(_loc6_) && sharesChatScrollDownButton(mSteamworks,_loc4_.actionHandle);
+               _loc6_ = mBusterGate.filter(_loc6_,_loc5_);
+            }
+            writeDigitalActionState(_loc4_.actionName,_loc6_);
          }
+      }
+      
+      private function sharesChatScrollDownButton(mSteamworks:FRESteamWorks, actionHandle:String) : Boolean
+      {
+         var _loc8_:String = null;
+         for each(var _loc7_:SteamInputAction in mInGameControlsActionSet.digitalActionHandles)
+         {
+            if(_loc7_.actionName == "chat_scroll_down")
+            {
+               _loc8_ = _loc7_.actionHandle;
+            }
+         }
+         if(_loc8_ == null)
+         {
+            return false;
+         }
+         if(!mSteamworks.getDigitalActionButtonState(controllerHandle,_loc8_))
+         {
+            return false;
+         }
+         var _loc4_:String = mInGameControlsActionSet.actionSetHandle;
+         var _loc9_:Array = mSteamworks.getDigitalActionOrigins(controllerHandle,_loc4_,_loc8_);
+         var _loc5_:Array = mSteamworks.getDigitalActionOrigins(controllerHandle,_loc4_,actionHandle);
+         for each(var _loc6_:Object in _loc5_)
+         {
+            for each(var _loc3_:Object in _loc9_)
+            {
+               if(String(_loc6_) == String(_loc3_))
+               {
+                  return true;
+               }
+            }
+         }
+         return false;
       }
       
       private function writeDigitalActionState(actionName:String, isDown:Boolean) : void

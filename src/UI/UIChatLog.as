@@ -2,6 +2,7 @@ package UI
 {
    import Account.PlayerSpecialStatus;
    import Brain.AssetRepository.AssetLoadingComponent;
+   import Brain.AssetRepository.ImageAsset;
    import Brain.Event.EventComponent;
    import Brain.Event.EventListeners;
    import Brain.Logger.Logger;
@@ -16,15 +17,23 @@ package UI
    import Events.ChatLogEvent;
    import Facade.DBFacade;
    import Facade.Locale;
+   import SteamInput.IChatScrollTarget;
+   import SteamInput.SteamInputManager;
    import com.amanitadesign.steam.SteamEvent;
+   import flash.display.Bitmap;
+   import flash.display.BitmapData;
    import flash.display.DisplayObject;
+   import flash.display.DisplayObjectContainer;
    import flash.display.MovieClip;
+   import flash.events.Event;
    import flash.events.FocusEvent;
    import flash.events.KeyboardEvent;
+   import flash.geom.Matrix;
+   import flash.geom.Rectangle;
    import flash.text.TextField;
    import flash.text.TextFormat;
    
-   public class UIChatLog
+   public class UIChatLog implements IChatScrollTarget
    {
       
       private static var JOINED_DUNGEON_COLOR:uint = 16063002;
@@ -60,6 +69,10 @@ package UI
       private static var mChats:Vector.<ChatTextFieldHelper>;
       
       private static var sChatsVersion:int = 0;
+      
+      private static const SCROLL_GLYPH_SIZE:Number = 32;
+      
+      private static const SCROLL_GLYPH_RESERVE:Number = 20;
       
       private var mDBFacade:DBFacade;
       
@@ -109,6 +122,24 @@ package UI
       
       private var mDefaultFormat:TextFormat;
       
+      private var mScrollUpGlyph:Bitmap;
+      
+      private var mScrollDownGlyph:Bitmap;
+      
+      private var mScrollGlyphGeneration:uint = 0;
+      
+      private var mSliderBaseY:Number = 0;
+      
+      private var mBackBaseHeight:Number = 0;
+      
+      private var mHandleAbove:Number = 0;
+      
+      private var mHandleBelow:Number = 0;
+      
+      private var mScrollBarBottomSlack:Number = 0;
+      
+      private var mScrollBarShortened:Boolean = false;
+      
       private var mPreviousHeight:Number = 1;
       
       public function UIChatLog(dbFacade:DBFacade, chatLogContainer:MovieClip, chatTextField:MovieClip, chatLogButton:MovieClip, sendChatButton:MovieClip)
@@ -128,6 +159,13 @@ package UI
          mAutoShowChatLog = mDBFacade.dbConfigManager.getConfigBoolean("AUTO_SHOW_CHAT_LOG",true);
          constructAndRenderNewChat();
          enable();
+         if(mDBFacade.steamInputManager != null)
+         {
+            mDBFacade.steamInputManager.registerChatScrollTarget(this);
+         }
+         mEventComponent.addListener("OnSteamInputGlyphsChanged",onScrollGlyphsChanged);
+         mEventComponent.addListener("ControllerConnectionChangedEvent",onScrollGlyphsChanged);
+         refreshScrollGlyphs();
       }
       
       private static function growToFloor(field:TextField, sizeModifier:Number) : void
@@ -178,6 +216,46 @@ package UI
          object.y += _loc3_ - object.getBounds(object.parent).bottom;
       }
       
+      private static function isGlyphPath(path:String) : Boolean
+      {
+         return path != null && path != "" && path != "error1";
+      }
+      
+      private static function paintedBounds(clip:DisplayObject) : Rectangle
+      {
+         var _loc4_:Rectangle = clip.getBounds(clip);
+         if(_loc4_.width < 1 || _loc4_.height < 1)
+         {
+            return _loc4_;
+         }
+         var _loc2_:BitmapData = new BitmapData(Math.ceil(_loc4_.width),Math.ceil(_loc4_.height),true,0);
+         _loc2_.draw(clip,new Matrix(1,0,0,1,-_loc4_.x,-_loc4_.y));
+         var _loc3_:Rectangle = _loc2_.getColorBoundsRect(3758096384,0,false);
+         _loc2_.dispose();
+         if(_loc3_.isEmpty())
+         {
+            return _loc4_;
+         }
+         return new Rectangle(_loc4_.x + _loc3_.x,_loc4_.y + _loc3_.y,_loc3_.width,_loc3_.height);
+      }
+      
+      private static function isOnScreen(object:DisplayObject) : Boolean
+      {
+         if(object == null || object.stage == null)
+         {
+            return false;
+         }
+         while(object != null)
+         {
+            if(!object.visible)
+            {
+               return false;
+            }
+            object = object.parent;
+         }
+         return true;
+      }
+      
       public function set heroOwner(hero:HeroGameObjectOwner) : void
       {
          mHeroOwner = hero;
@@ -192,6 +270,7 @@ package UI
          EventListeners.add(mDBFacade.stageRef,"keyDown",checkKeyEvent);
          EventListeners.add(mDBFacade.stageRef,"keyDown",noteEnterOwner,false,1);
          EventListeners.add(mDBFacade.mSteamworks,SteamEvent.STEAM_RESPONSE,onSteamResponse);
+         mDBFacade.inputManager.addMouseWheelOwner(mChatLogContainer);
       }
       
       public function disable() : void
@@ -202,6 +281,7 @@ package UI
          EventListeners.remove(mDBFacade.stageRef,"keyDown",checkKeyEvent);
          EventListeners.remove(mDBFacade.stageRef,"keyDown",noteEnterOwner);
          EventListeners.remove(mDBFacade.mSteamworks,SteamEvent.STEAM_RESPONSE,onSteamResponse);
+         mDBFacade.inputManager.removeMouseWheelOwner(mChatLogContainer);
       }
       
       private function onSteamResponse(event:SteamEvent) : void
@@ -261,7 +341,7 @@ package UI
          mChatSendButton = new UIButton(mDBFacade,sendChatButton);
          mChatSendButton.releaseCallback = function():void
          {
-            if(mChatInputText.text == "")
+            if(mDBFacade.steamInputManager.usesSteamOnScreenKeyboard || mChatInputText.text == "")
             {
                focusChatInput();
                return;
@@ -395,7 +475,19 @@ package UI
       
       public function focusChatInput() : void
       {
-         mDBFacade.stageRef.focus = mChatInputText.textField;
+         var _loc1_:TextField = mChatInputText.textField;
+         if(mDBFacade.stageRef.focus == _loc1_)
+         {
+            if(mDBFacade.steamInputManager.usesSteamOnScreenKeyboard)
+            {
+               mDBFacade.steamInputManager.showFloatingGamepadTextInputForField(_loc1_);
+            }
+         }
+         else
+         {
+            mDBFacade.stageRef.focus = _loc1_;
+         }
+         _loc1_.setSelection(_loc1_.length,_loc1_.length);
       }
       
       public function isMenuOpen() : Boolean
@@ -430,6 +522,8 @@ package UI
       {
          mChatLogContainer = chatLogContainer;
          mChatLog = mChatLogContainer.chatLog;
+         TextUtil.addSteamDeckLetterSpacing(mChatLog);
+         measureScrollBar(mChatLogContainer.slider);
          mSlider = new UISlider(mDBFacade,mChatLogContainer.slider,1);
          mSlider.minimum = 100;
          mSlider.maximum = 0;
@@ -595,6 +689,161 @@ package UI
          mChatLog.scrollV = _loc2_;
       }
       
+      private function measureScrollBar(slider:MovieClip) : void
+      {
+         var _loc7_:int = 0;
+         var _loc4_:DisplayObject = null;
+         mSliderBaseY = slider.y;
+         mBackBaseHeight = slider.back.height;
+         var _loc8_:DisplayObject = slider.handle;
+         var _loc6_:Rectangle = paintedBounds(_loc8_);
+         mHandleAbove = Math.max(0,-_loc6_.top * _loc8_.scaleY);
+         mHandleBelow = Math.max(0,_loc6_.bottom * _loc8_.scaleY);
+         var _loc2_:DisplayObjectContainer = slider.parent;
+         var _loc9_:Rectangle = new Rectangle();
+         _loc7_ = 0;
+         while(_loc7_ < _loc2_.numChildren)
+         {
+            _loc4_ = _loc2_.getChildAt(_loc7_);
+            if(!(_loc4_ == slider || _loc4_ == mChatLog))
+            {
+               _loc9_ = _loc9_.isEmpty() ? _loc4_.getBounds(_loc2_) : _loc9_.union(_loc4_.getBounds(_loc2_));
+            }
+            _loc7_++;
+         }
+         if(_loc9_.isEmpty())
+         {
+            return;
+         }
+         var _loc5_:Number = mSliderBaseY - mHandleAbove * slider.scaleY;
+         var _loc3_:Number = mSliderBaseY + (mBackBaseHeight + mHandleBelow) * slider.scaleY;
+         mScrollBarBottomSlack = Math.max(0,_loc9_.bottom - _loc3_ - (_loc5_ - _loc9_.top));
+      }
+      
+      private function setScrollBarShortened(value:Boolean) : void
+      {
+         if(value == mScrollBarShortened || mSlider == null)
+         {
+            return;
+         }
+         mScrollBarShortened = value;
+         var _loc2_:MovieClip = mSlider.root;
+         _loc2_.y = mSliderBaseY + (value ? 20 : 0);
+         _loc2_.back.height = mBackBaseHeight - (value ? (2 * 20 - mScrollBarBottomSlack) / _loc2_.scaleY : 0);
+         mSlider.trackResized();
+      }
+      
+      private function onScrollGlyphsChanged(event:Event) : void
+      {
+         refreshScrollGlyphs();
+      }
+      
+      public function refreshScrollGlyphs() : void
+      {
+         var _loc5_:Boolean = false;
+         var _loc1_:uint = ++mScrollGlyphGeneration;
+         removeScrollGlyphs();
+         if(mSlider == null)
+         {
+            return;
+         }
+         var _loc2_:SteamInputManager = mDBFacade.steamInputManager;
+         var _loc3_:String = null;
+         var _loc4_:String = null;
+         if(_loc2_ != null && _loc2_.wantsControllerPrompts)
+         {
+            _loc5_ = _loc2_.isUsingMenuControlsInsteadOfInGameControls;
+            _loc3_ = _loc2_.getGlyphFilePathForAction(_loc5_ ? "menu_chat_scroll_up" : "chat_scroll_up");
+            _loc4_ = _loc2_.getGlyphFilePathForAction(_loc5_ ? "menu_chat_scroll_down" : "chat_scroll_down");
+            if(_loc1_ != mScrollGlyphGeneration)
+            {
+               return;
+            }
+         }
+         setScrollBarShortened(isGlyphPath(_loc3_) || isGlyphPath(_loc4_));
+         loadScrollGlyph(_loc3_,true,_loc1_);
+         loadScrollGlyph(_loc4_,false,_loc1_);
+      }
+      
+      private function loadScrollGlyph(path:String, up:Boolean, generation:uint) : void
+      {
+         if(!isGlyphPath(path))
+         {
+            return;
+         }
+         mAssetLoadingComponent.getImageAsset(path,function(param1:ImageAsset):void
+         {
+            if(mSlider == null || generation != mScrollGlyphGeneration)
+            {
+               return;
+            }
+            var _loc4_:Bitmap = up ? mScrollUpGlyph : mScrollDownGlyph;
+            if(_loc4_ != null && _loc4_.parent != null)
+            {
+               _loc4_.parent.removeChild(_loc4_);
+            }
+            var _loc3_:Bitmap = new Bitmap(param1.image.bitmapData,param1.image.pixelSnapping,true);
+            var _loc2_:MovieClip = mSlider.root;
+            var _loc6_:DisplayObject = _loc2_.back;
+            _loc3_.width = 32 / _loc2_.scaleX;
+            _loc3_.height = 32 / _loc2_.scaleY;
+            _loc3_.x = _loc6_.x + (_loc6_.width - _loc3_.width) / 2;
+            var _loc5_:Number = 20 / _loc2_.scaleY;
+            _loc3_.y = up ? -mHandleAbove - _loc5_ : _loc6_.height + mHandleBelow + _loc5_ - _loc3_.height;
+            _loc2_.addChild(_loc3_);
+            if(up)
+            {
+               mScrollUpGlyph = _loc3_;
+            }
+            else
+            {
+               mScrollDownGlyph = _loc3_;
+            }
+         });
+      }
+      
+      private function removeScrollGlyphs() : void
+      {
+         if(mScrollUpGlyph != null && mScrollUpGlyph.parent != null)
+         {
+            mScrollUpGlyph.parent.removeChild(mScrollUpGlyph);
+         }
+         if(mScrollDownGlyph != null && mScrollDownGlyph.parent != null)
+         {
+            mScrollDownGlyph.parent.removeChild(mScrollDownGlyph);
+         }
+         mScrollUpGlyph = mScrollDownGlyph = null;
+      }
+      
+      public function get canScroll() : Boolean
+      {
+         return mChatLogShowing && mChatLog != null && mChatLog.maxScrollV > 1 && isOnScreen(mChatLogContainer);
+      }
+      
+      public function scrollLines(lines:int) : void
+      {
+         if(!canScroll)
+         {
+            return;
+         }
+         var _loc2_:int = mChatLog.maxScrollV;
+         var _loc3_:int = Math.max(1,Math.min(_loc2_,mChatLog.scrollV + lines));
+         mPlayerSetSlider = true;
+         if(_loc3_ >= _loc2_)
+         {
+            mSlider.value = mSlider.minimum;
+         }
+         else if(_loc3_ <= 1)
+         {
+            mSlider.value = mSlider.maximum;
+         }
+         else
+         {
+            mSlider.value = Math.min(_loc3_ * 100 / (_loc2_ + 1),mSlider.minimum - mSlider.tick);
+         }
+         mChatLog.scrollV = _loc3_;
+      }
+      
       public function isShowing() : Boolean
       {
          return mChatLogContainer.visible;
@@ -655,6 +904,10 @@ package UI
             mDBFacade.mTween.completeTween(mFadeTween);
          }
          disable();
+         if(mDBFacade.steamInputManager != null)
+         {
+            mDBFacade.steamInputManager.unregisterChatScrollTarget(this);
+         }
          if(mAssetLoadingComponent)
          {
             mAssetLoadingComponent.destroy();
@@ -670,6 +923,8 @@ package UI
             mEventComponent.removeAllListeners();
             mEventComponent.destroy();
          }
+         mScrollGlyphGeneration = mScrollGlyphGeneration + 1;
+         removeScrollGlyphs();
          if(mSlider)
          {
             mSlider.destroy();
